@@ -1,0 +1,1730 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Dashboard Performance – Consultores (Jun/2026)</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --navy:#0F2547;--blue:#1E6FD9;--blue-lt:#EBF3FF;
+  --teal:#0D9E7E;--teal-lt:#E6F7F3;
+  --amber:#E8922A;--amber-lt:#FEF3E2;
+  --red:#D94040;--red-lt:#FDEAEA;
+  --slate:#64748B;--slate-lt:#F1F5F9;
+  --bdr:#E2E8F0;--wh:#fff;--tx:#0F172A;--bg:#F8FAFC;
+  --r:12px;--rs:8px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter','Segoe UI',sans-serif;background:var(--bg);color:var(--tx);font-size:14px;line-height:1.5}
+
+/* ── topbar ── */
+.topbar{background:var(--navy);color:#fff;height:58px;display:flex;align-items:center;justify-content:space-between;padding:0 1.5rem;position:sticky;top:0;z-index:200;box-shadow:0 2px 12px rgba(0,0,0,.25)}
+.tb-left{display:flex;align-items:center;gap:10px}
+.tb-icon{width:30px;height:30px;background:var(--blue);border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0}
+.tb-title{font-size:14px;font-weight:700}.tb-sub{font-size:10px;opacity:.5;margin-top:1px}
+.tb-right{display:flex;align-items:center;gap:8px}
+.tb-chip{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);border-radius:20px;padding:3px 10px;font-size:11px;font-weight:500}
+.tb-per{background:var(--blue);border-radius:6px;padding:3px 9px;font-size:11px;font-weight:600}
+
+/* ── tabs ── */
+.tabs{background:var(--wh);border-bottom:1px solid var(--bdr);display:flex;padding:0 1.5rem;position:sticky;top:58px;z-index:100;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.tab{padding:0 16px;height:46px;border:none;background:none;font-family:inherit;font-size:12.5px;font-weight:500;color:var(--slate);cursor:pointer;border-bottom:2px solid transparent;transition:all .15s;display:flex;align-items:center;gap:5px;white-space:nowrap}
+.tab.on{color:var(--blue);border-bottom-color:var(--blue);font-weight:700}
+.tab:hover:not(.on){color:var(--tx);background:var(--slate-lt)}
+
+/* ── layout ── */
+.wrap{max-width:1400px;margin:0 auto;padding:1.2rem 1.5rem}
+.page{display:none}.page.on{display:block}
+
+/* ── kpi strip ── */
+.kstrip{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:.75rem;margin-bottom:1.2rem}
+.kcard{background:var(--wh);border:1px solid var(--bdr);border-radius:var(--r);padding:.9rem 1rem;position:relative;overflow:hidden}
+.kcard::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--blue)}
+.kcard.tl::before{background:var(--teal)}.kcard.am::before{background:var(--amber)}.kcard.rd::before{background:var(--red)}.kcard.nv::before{background:var(--navy)}
+.kl{font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--slate);margin-bottom:6px}
+.kv{font-size:26px;font-weight:800;line-height:1}
+.kv.blue{color:var(--blue)}.kv.tl{color:var(--teal)}.kv.am{color:var(--amber)}.kv.rd{color:var(--red)}
+.ks{font-size:10px;color:var(--slate);margin-top:3px}
+
+/* ── panels ── */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:.75rem;margin-bottom:1.2rem}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:.75rem;margin-bottom:1.2rem}
+.grid1{display:grid;grid-template-columns:1fr;gap:.75rem;margin-bottom:1.2rem}
+@media(max-width:900px){.grid2,.grid3{grid-template-columns:1fr}}
+.panel{background:var(--wh);border:1px solid var(--bdr);border-radius:var(--r);padding:1.1rem}
+.ptitle{font-size:12.5px;font-weight:700;margin-bottom:.8rem;display:flex;align-items:center;gap:6px}
+
+/* ── table ── */
+.twrap{border-radius:var(--r);border:1px solid var(--bdr);overflow:hidden;overflow-x:auto;margin-bottom:1.2rem}
+table{width:100%;border-collapse:collapse;font-size:12px}
+thead{background:var(--navy)}
+th{padding:9px 11px;text-align:left;font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:rgba(255,255,255,.65);white-space:nowrap;border-right:1px solid rgba(255,255,255,.07)}
+th:last-child{border-right:none}
+td{padding:9px 11px;border-bottom:1px solid var(--bdr);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:nth-child(even) td{background:#FAFBFD}
+tr:hover td{background:var(--blue-lt)}
+
+/* ── badges ── */
+.badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:20px;font-size:10.5px;font-weight:700;white-space:nowrap}
+.bT1{background:#E6F7F0;color:#0B7A55;border:1px solid #A3DFC5}
+.bT2{background:var(--blue-lt);color:var(--blue);border:1px solid #BAD5F8}
+.bT3{background:var(--amber-lt);color:#9A5B10;border:1px solid #F5C88A}
+.bT4{background:#FDEEDD;color:#844010;border:1px solid #F0AA77}
+.bT5{background:var(--red-lt);color:var(--red);border:1px solid #F5A8A8}
+.bCR{background:#F1F1F3;color:var(--slate);border:1px solid var(--bdr)}
+.bmeta{background:#E6F7F0;color:#0B7A55;border:1px solid #A3DFC5}
+.bdev{background:var(--amber-lt);color:#9A5B10;border:1px solid #F5C88A}
+.bcrit{background:var(--red-lt);color:var(--red);border:1px solid #F5A8A8}
+
+/* ── bar ── */
+.bw{display:flex;align-items:center;gap:7px}
+.btr{flex:1;height:5px;background:var(--bdr);border-radius:3px;overflow:hidden}
+.bf{height:100%;border-radius:3px}
+.bf.tl{background:var(--teal)}.bf.am{background:var(--amber)}.bf.rd{background:var(--red)}
+.bvl{font-size:11.5px;font-weight:700;min-width:32px;text-align:right}
+
+/* ── rank ── */
+.rrow{display:flex;align-items:center;gap:9px;padding:8px 0;border-bottom:1px solid var(--bdr)}
+.rrow:last-child{border:none}
+.rpos{font-size:12px;font-weight:800;width:22px;text-align:center;flex-shrink:0}
+.rpos.g{color:#C69B27}.rpos.s{color:#7A8A9A}.rpos.b{color:#A0592A}
+.rname{font-size:11.5px;font-weight:600;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ── btn ── */
+.btn{padding:8px 16px;border:none;border-radius:var(--rs);font-family:inherit;font-size:12.5px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:5px;transition:all .15s}
+.bb{background:var(--blue);color:#fff}.bb:hover{background:#1558B0}
+.bn{background:var(--navy);color:#fff}.bn:hover{background:#0A1A38}
+.bo{background:var(--wh);color:var(--tx);border:1px solid var(--bdr)}.bo:hover{background:var(--slate-lt)}
+
+/* ── individual hero ── */
+.hero{background:linear-gradient(135deg,var(--navy) 0%,#1a3560 60%,#1d6bd5 100%);border-radius:var(--r);padding:1.3rem 1.6rem;color:#fff;display:flex;justify-content:space-between;align-items:center;margin-bottom:1.2rem;box-shadow:0 6px 24px rgba(15,37,71,.18);position:relative;overflow:hidden}
+.hero::after{content:'';position:absolute;right:-30px;top:-30px;width:160px;height:160px;border-radius:50%;background:rgba(255,255,255,.05);pointer-events:none}
+.h-name{font-size:16px;font-weight:800}.h-per{font-size:11px;opacity:.6;margin-top:2px}
+.h-score{font-size:44px;font-weight:900;line-height:1}
+.h-max{font-size:13px;opacity:.45;text-align:right;margin-top:1px}
+.h-st{display:inline-block;padding:3px 10px;border-radius:20px;font-size:10.5px;font-weight:700;background:rgba(255,255,255,.18);margin-top:5px}
+
+/* ── bloco cards ── */
+.bgrid{display:grid;grid-template-columns:1fr 1fr;gap:.75rem;margin-bottom:1.2rem}
+@media(max-width:750px){.bgrid{grid-template-columns:1fr}}
+.bcard{background:var(--wh);border:1px solid var(--bdr);border-radius:var(--r);padding:1.1rem}
+.bhead{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--bdr)}
+.btag{font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--slate)}
+.bnom{font-size:12.5px;font-weight:700;margin-top:2px}
+.bsv{font-size:30px;font-weight:900;line-height:1}.bmx{font-size:11px;color:var(--slate)}
+.krow{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--bdr)}
+.krow:last-child{border:none}
+.krn{font-size:11.5px;font-weight:600;flex:1.2}.krb{flex:2}
+.krs{font-size:11.5px;font-weight:700;min-width:64px;text-align:right}.krg{font-size:10.5px;min-width:72px;text-align:right}
+
+/* ── alert ── */
+.alrt{border-radius:var(--rs);padding:8px 12px;font-size:11.5px;font-weight:600;margin-top:10px;display:flex;align-items:center;gap:7px}
+.aok{background:var(--teal-lt);color:#0B7A55;border:1px solid #A3DFC5}
+.awk{background:var(--amber-lt);color:#9A5B10;border:1px solid #F5C88A}
+
+/* ── melhoria ── */
+.melbox{background:var(--wh);border:1px solid var(--bdr);border-left:4px solid var(--amber);border-radius:var(--r);padding:1rem}
+.melrow{font-size:11.5px;padding:6px 0;border-bottom:1px solid var(--bdr);display:flex;align-items:flex-start;gap:8px}
+.melrow:last-child{border:none}
+.meldot{width:6px;height:6px;border-radius:50%;flex-shrink:0;margin-top:5px}
+.meldot.r{background:var(--red)}.meldot.y{background:var(--amber)}
+
+/* ── upload ── */
+.upload-wrap{background:var(--wh);border:1.5px dashed var(--bdr);border-radius:var(--r);padding:1.2rem;margin-bottom:1.2rem}
+.ugrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.uitem{border:1.5px solid var(--bdr);border-radius:var(--rs);padding:10px;background:var(--slate-lt);cursor:pointer;text-align:center;transition:all .15s;display:block}
+.uitem:hover{border-color:var(--blue);box-shadow:0 0 0 3px rgba(30,111,217,.1)}
+.uitem input{display:none}.uitem.ok{border-color:var(--teal);background:var(--teal-lt)}
+.uicon{font-size:20px;margin-bottom:4px}.uname{font-size:10.5px;font-weight:700}.ust{font-size:9.5px;color:var(--slate);margin-top:2px}
+.uitem.ok .ust{color:var(--teal);font-weight:600}
+
+/* ── diretoria hero ── */
+.dhero{background:linear-gradient(135deg,#0F2547 0%,#1a3560 55%,#163260 100%);border-radius:var(--r);padding:1.6rem;color:#fff;margin-bottom:1.2rem;position:relative;overflow:hidden;box-shadow:0 6px 24px rgba(15,37,71,.18)}
+.dhero::before{content:'';position:absolute;bottom:-50px;right:-50px;width:200px;height:200px;border-radius:50%;background:rgba(30,111,217,.18);pointer-events:none}
+.dl{font-size:10px;font-weight:700;opacity:.4;text-transform:uppercase;letter-spacing:.8px;margin-bottom:5px}
+.dh1{font-size:22px;font-weight:900;margin-bottom:3px}.dsub{font-size:12px;opacity:.55}
+.dkrow{display:grid;grid-template-columns:repeat(4,1fr);gap:.75rem;margin-top:1.2rem}
+@media(max-width:700px){.dkrow{grid-template-columns:repeat(2,1fr)}}
+.dk{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.14);border-radius:var(--rs);padding:.8rem}
+.dkl{font-size:9.5px;opacity:.55;text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px}
+.dkv{font-size:24px;font-weight:900;line-height:1}.dks{font-size:10px;opacity:.5;margin-top:3px}
+
+/* ── heat ── */
+.hgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:7px}
+.hcell{border-radius:var(--rs);padding:9px 10px;text-align:center;border-width:1px;border-style:solid}
+.hname{font-size:10.5px;font-weight:600;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hscore{font-size:18px;font-weight:900}
+
+/* ── legend ── */
+.leg{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:8px}
+.li{display:flex;align-items:center;gap:5px;font-size:10.5px;color:var(--slate)}
+.ld{width:9px;height:9px;border-radius:2px;flex-shrink:0}
+
+/* ── sec head ── */
+.sh{font-size:13px;font-weight:700;margin:1.2rem 0 .6rem;display:flex;justify-content:space-between;align-items:center}
+
+/* ── no data ── */
+.nodata{text-align:center;padding:3rem 1rem;color:var(--slate)}
+.nodata-icon{font-size:40px;margin-bottom:10px}
+.nodata-msg{font-size:15px;font-weight:700;color:var(--tx);margin-bottom:4px}
+
+/* ── ind select ── */
+.ibar{display:flex;align-items:center;gap:10px;margin-bottom:1.2rem;flex-wrap:wrap}
+.isel{padding:8px 12px;border:1px solid var(--bdr);border-radius:var(--rs);font-family:inherit;font-size:12.5px;color:var(--tx);background:var(--wh);cursor:pointer;min-width:240px}
+
+/* ── tier reference table ── */
+.tref table{font-size:11.5px}
+.tref th{font-size:9px}
+
+/* ── Modal Tiers ── */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9000;display:flex;align-items:center;justify-content:center;padding:1rem}
+.modal-box{background:#fff;border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.3);width:100%;max-width:780px;max-height:92vh;overflow-y:auto}
+.modal-hdr{background:var(--navy);color:#fff;padding:1rem 1.3rem;border-radius:14px 14px 0 0;display:flex;justify-content:space-between;align-items:center}
+.modal-hdr h2{font-size:14px;font-weight:700;margin:0}
+.modal-close{background:none;border:none;color:#fff;font-size:20px;cursor:pointer;line-height:1;padding:0 4px}
+.modal-body{padding:1.2rem}
+.tier-grid{display:grid;grid-template-columns:1fr;gap:1rem}
+.tier-row{background:var(--slate-lt);border-radius:10px;padding:.9rem 1rem}
+.tier-kpi-name{font-size:12px;font-weight:700;color:var(--navy);margin-bottom:.7rem;display:flex;align-items:center;gap:6px}
+.tier-fields{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.tier-field label{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--slate);display:block;margin-bottom:3px}
+.tier-field input{width:100%;padding:5px 7px;border:1.5px solid var(--bdr);border-radius:6px;font-size:11px;font-family:inherit;outline:none;transition:border .15s}
+.tier-field input:focus{border-color:var(--blue)}
+.tf-t1 input{border-color:#A3DFC5}.tf-t2 input{border-color:#BAD5F8}.tf-t3 input{border-color:#F5C88A}
+.tf-t4 input{border-color:#F0AA77}.tf-t5 input{border-color:#F5A8A8}.tf-cr input{border-color:#ccc}
+.modal-foot{padding:.9rem 1.2rem;border-top:1px solid var(--bdr);display:flex;gap:8px;justify-content:flex-end}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="tb-left">
+    <div class="tb-icon">📊</div>
+    <div><div class="tb-title">Dashboard Performance</div><div class="tb-sub">Consultores – Scoring Mensal</div></div>
+  </div>
+  <div class="tb-right" style="gap:6px">
+    <span class="tb-chip" id="tp-count">Carregando…</span>
+    <select id="sel-mes" onchange="changeMes(this.value)"
+      style="background:var(--blue);border:1px solid rgba(255,255,255,.3);border-radius:6px;
+             color:#fff;font-family:inherit;font-size:11px;font-weight:600;padding:3px 8px;cursor:pointer;outline:none">
+      <option value="Jan">Jan</option><option value="Fev">Fev</option><option value="Mar">Mar</option>
+      <option value="Abr">Abr</option><option value="Mai">Mai</option><option value="Jun" selected>Jun</option>
+      <option value="Jul">Jul</option><option value="Ago">Ago</option><option value="Set">Set</option>
+      <option value="Out">Out</option><option value="Nov">Nov</option><option value="Dez">Dez</option>
+    </select>
+    <input id="inp-ano" type="number" value="2026" min="2020" max="2035" onchange="changeMes()"
+      style="background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);border-radius:6px;
+             color:#fff;font-family:inherit;font-size:11px;font-weight:600;padding:3px 6px;width:60px;outline:none;text-align:center"/>
+    <span class="tb-per" id="tp-per">—</span>
+  </div>
+</div>
+
+<div class="tabs">
+  <button class="tab on"  onclick="go('ger',this)">📈 Gerencial</button>
+  <button class="tab"     onclick="go('ind',this)">👤 Individual</button>
+  <button class="tab"     onclick="go('dir',this)">🏛️ Diretoria</button>
+  <button class="tab"     onclick="go('upl',this)">📂 Dados</button>
+</div>
+
+<div class="wrap">
+  <div id="pg-ger" class="page on"><div id="ger-root"><div class="nodata"><div class="nodata-icon">⏳</div><div class="nodata-msg">Carregando…</div></div></div></div>
+  <div id="pg-ind" class="page"><div id="ind-root"><div class="nodata"><div class="nodata-icon">👤</div><div class="nodata-msg">Aguarde…</div></div></div></div>
+  <div id="pg-dir" class="page"><div id="dir-root"><div class="nodata"><div class="nodata-icon">🏛️</div><div class="nodata-msg">Aguarde…</div></div></div></div>
+  <div id="pg-upl" class="page">
+    <div class="upload-wrap" style="margin-top:.8rem">
+      <div style="font-size:13px;font-weight:700;margin-bottom:12px">📂 Carregar Planilhas Excel (mês a mês)</div>
+      <div class="ugrid">
+        <label class="uitem" id="ui-TPV"><input type="file" accept=".xlsx,.xls" onchange="upFile('TPV',this)"><div class="uicon">💰</div><div class="uname">TPV.xlsx</div><div class="ust" id="st-TPV">Não carregado</div></label>
+        <label class="uitem" id="ui-ACIONAVEIS"><input type="file" accept=".xlsx,.xls" onchange="upFile('ACIONAVEIS',this)"><div class="uicon">🎯</div><div class="uname">ACIONAVEIS.xlsx</div><div class="ust" id="st-ACIONAVEIS">Não carregado</div></label>
+        <label class="uitem" id="ui-NETCHURN"><input type="file" accept=".xlsx,.xls" onchange="upFile('NETCHURN',this)"><div class="uicon">📉</div><div class="uname">NET_CHURN.xlsx</div><div class="ust" id="st-NETCHURN">Não carregado</div></label>
+        <label class="uitem" id="ui-PRODUTIVIDADE"><input type="file" accept=".xlsx,.xls" onchange="upFile('PRODUTIVIDADE',this)"><div class="uicon">⚡</div><div class="uname">PRODUTIVIDADE.xlsx</div><div class="ust" id="st-PRODUTIVIDADE">Não carregado</div></label>
+        <label class="uitem" id="ui-AGENDA"><input type="file" accept=".xlsx,.xls" onchange="upFile('AGENDA',this)"><div class="uicon">📅</div><div class="uname">AGENDA.xlsx</div><div class="ust" id="st-AGENDA">Não carregado</div></label>
+        <label class="uitem" id="ui-AWARENESS"><input type="file" accept=".xlsx,.xls" onchange="upFile('AWARENESS',this)"><div class="uicon">📊</div><div class="uname">AWARENESS.xlsx</div><div class="ust" id="st-AWARENESS">Não carregado</div></label>
+      </div>
+      <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <button class="btn bb" onclick="processFiles()">⚙️ Processar Dashboard</button>
+        <button class="btn bo" id="btn-reload" onclick="loadBuiltin()">🔄 Recarregar Jun/2026</button>
+        <button class="btn bo" onclick="openTierEditor()" style="border-color:var(--teal);color:var(--teal)">✏️ Editar Metas / Tiers</button>
+        <span id="up-st" style="font-size:11.5px;color:var(--teal);font-weight:600"></span>
+      </div>
+    </div>
+    <div class="panel tref">
+      <div class="ptitle" id="tref-title">📋 Tabela de Referência de Tiers – Jun/2026</div>
+      <div class="twrap" style="margin-bottom:0">
+        <table><thead><tr><th>KPI</th><th>Bloco</th><th>Peso</th><th style="background:#0B7A55">T1</th><th style="background:#1558B0">T2</th><th style="background:#9A5B10">T3</th><th style="background:#844010">T4</th><th style="background:#b03030">T5</th><th>Crítico</th></tr></thead>
+        <tbody>
+          <tr><td><b>Variação TPV vs mês ant.</b></td><td>Performance</td><td>1,0</td><td>≥98,26%</td><td>≥96,83%</td><td>≥95,40%</td><td>≥93,49%</td><td>≥89,68%</td><td>&lt;89,68%</td></tr>
+          <tr><td><b>Acionáveis % Reversão</b></td><td>Performance</td><td>3,0</td><td>≥18%</td><td>≥16,5%</td><td>≥15%</td><td>≥10,5%</td><td>≥6,3%</td><td>&lt;6,3%</td></tr>
+          <tr><td><b>% Net Churn</b></td><td>Performance</td><td>3,0</td><td>≥−2,69%</td><td>≥−3,04%</td><td>≥−3,50%</td><td>≥−3,76%</td><td>≥−4,02%</td><td>&lt;−4,02%</td></tr>
+          <tr><td><b>% Awareness</b></td><td>Atuação</td><td>1,5</td><td>≥45%</td><td>≥40,5%</td><td>≥38,25%</td><td>≥36%</td><td>≥33,75%</td><td>&lt;33,75%</td></tr>
+          <tr><td><b>% Aderência à Agenda</b></td><td>Atuação</td><td>1,0</td><td>≥55%</td><td>≥49,5%</td><td>≥44%</td><td>≥38,5%</td><td>≥33%</td><td>&lt;33%</td></tr>
+          <tr><td><b>Prod. Média / Dia Útil</b></td><td>Atuação</td><td>0,5</td><td>≥6,0</td><td>≥4,7</td><td>≥4,1</td><td>≥3,6</td><td>≥2,8</td><td>&lt;2,8</td></tr>
+        </tbody></table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════
+//  BUILT-IN DATA (Mai/2026 – real files)
+// ═══════════════════════════════════════════════════
+const BUILTIN = {"TPV": [{"Mês": "202606", "Executivo": "DARLENE JAQUES BRAGA", "Variação de TPV versus mês passado": "39%", "TPV Total mês atual": "R$ 1.832.586", "TPV Total mês passado": "R$ 4.661.789"}, {"Mês": "202606", "Executivo": "MURILO PEREIRA DE JESUS", "Variação de TPV versus mês passado": "43%", "TPV Total mês atual": "R$ 4.411.396", "TPV Total mês passado": "R$ 10.163.606"}, {"Mês": "202606", "Executivo": "ARTHUR MEDANHA ROCHA", "Variação de TPV versus mês passado": "42%", "TPV Total mês atual": "R$ 5.378.392", "TPV Total mês passado": "R$ 12.766.936"}, {"Mês": "202606", "Executivo": "RODRIGO DA SILVA LOBO", "Variação de TPV versus mês passado": "43%", "TPV Total mês atual": "R$ 1.902.424", "TPV Total mês passado": "R$ 4.420.034"}, {"Mês": "202606", "Executivo": "REGINA DE SOUSA MELO SILVA", "Variação de TPV versus mês passado": "40%", "TPV Total mês atual": "R$ 2.220.002", "TPV Total mês passado": "R$ 5.545.560"}, {"Mês": "202606", "Executivo": "MARIA JULIANA LEITE", "Variação de TPV versus mês passado": "43%", "TPV Total mês atual": "R$ 1.871.965", "TPV Total mês passado": "R$ 4.337.124"}, {"Mês": "202606", "Executivo": "ELIZABETH PEREIRA NUNES", "Variação de TPV versus mês passado": "44%", "TPV Total mês atual": "R$ 1.736.904", "TPV Total mês passado": "R$ 3.936.504"}, {"Mês": "202606", "Executivo": "CYRLANETE PAULA E SILVA VASCONCELOS", "Variação de TPV versus mês passado": "39%", "TPV Total mês atual": "R$ 2.708.059", "TPV Total mês passado": "R$ 7.003.258"}, {"Mês": "202606", "Executivo": "THIAGO TAVARES VASCONCELOS", "Variação de TPV versus mês passado": "37%", "TPV Total mês atual": "R$ 4.210.914", "TPV Total mês passado": "R$ 11.525.921"}, {"Mês": "202606", "Executivo": "IGOR BISPO DOS SANTOS", "Variação de TPV versus mês passado": "39%", "TPV Total mês atual": "R$ 940.403", "TPV Total mês passado": "R$ 2.420.455"}, {"Mês": "202606", "Executivo": "LUCAS DE OLIVEIRA", "Variação de TPV versus mês passado": "38%", "TPV Total mês atual": "R$ 4.121.042", "TPV Total mês passado": "R$ 10.961.747"}, {"Mês": "202606", "Executivo": "MURILO RODRIGUES FERNANDES", "Variação de TPV versus mês passado": "37%", "TPV Total mês atual": "R$ 2.146.012", "TPV Total mês passado": "R$ 5.774.487"}, {"Mês": "202606", "Executivo": "CAROLINA ZANONI", "Variação de TPV versus mês passado": "45%", "TPV Total mês atual": "R$ 3.611.179", "TPV Total mês passado": "R$ 8.002.382"}, {"Mês": "202606", "Executivo": "DIEGO DE ARAÚJO RIBEIRO", "Variação de TPV versus mês passado": "38%", "TPV Total mês atual": "R$ 1.934.350", "TPV Total mês passado": "R$ 5.119.051"}], "ACIONAVEIS": [{"Executivo": "DARLENE JAQUES BRAGA", "Total Acionáveis Tarefas": "263", "Total Acionáveis Revertido": "21", "Total Acionáveis %Tarefa-Revertido": "8%"}, {"Executivo": "MURILO PEREIRA DE JESUS", "Total Acionáveis Tarefas": "352", "Total Acionáveis Revertido": "23", "Total Acionáveis %Tarefa-Revertido": "7%"}, {"Executivo": "ARTHUR MEDANHA ROCHA", "Total Acionáveis Tarefas": "492", "Total Acionáveis Revertido": "30", "Total Acionáveis %Tarefa-Revertido": "6%"}, {"Executivo": "RODRIGO DA SILVA LOBO", "Total Acionáveis Tarefas": "212", "Total Acionáveis Revertido": "15", "Total Acionáveis %Tarefa-Revertido": "7%"}, {"Executivo": "REGINA DE SOUSA MELO SILVA", "Total Acionáveis Tarefas": "266", "Total Acionáveis Revertido": "19", "Total Acionáveis %Tarefa-Revertido": "7%"}, {"Executivo": "MARIA JULIANA LEITE", "Total Acionáveis Tarefas": "193", "Total Acionáveis Revertido": "12", "Total Acionáveis %Tarefa-Revertido": "6%"}, {"Executivo": "ELIZABETH PEREIRA NUNES", "Total Acionáveis Tarefas": "161", "Total Acionáveis Revertido": "24", "Total Acionáveis %Tarefa-Revertido": "15%"}, {"Executivo": "CYRLANETE PAULA E SILVA VASCONCELOS", "Total Acionáveis Tarefas": "214", "Total Acionáveis Revertido": "20", "Total Acionáveis %Tarefa-Revertido": "9%"}, {"Executivo": "THIAGO TAVARES VASCONCELOS", "Total Acionáveis Tarefas": "399", "Total Acionáveis Revertido": "27", "Total Acionáveis %Tarefa-Revertido": "7%"}, {"Executivo": "IGOR BISPO DOS SANTOS", "Total Acionáveis Tarefas": "219", "Total Acionáveis Revertido": "22", "Total Acionáveis %Tarefa-Revertido": "10%"}, {"Executivo": "LUCAS DE OLIVEIRA", "Total Acionáveis Tarefas": "362", "Total Acionáveis Revertido": "24", "Total Acionáveis %Tarefa-Revertido": "7%"}, {"Executivo": "MURILO RODRIGUES FERNANDES", "Total Acionáveis Tarefas": "176", "Total Acionáveis Revertido": "17", "Total Acionáveis %Tarefa-Revertido": "10%"}, {"Executivo": "CAROLINA ZANONI", "Total Acionáveis Tarefas": "328", "Total Acionáveis Revertido": "35", "Total Acionáveis %Tarefa-Revertido": "11%"}, {"Executivo": "DIEGO DE ARAÚJO RIBEIRO", "Total Acionáveis Tarefas": "184", "Total Acionáveis Revertido": "18", "Total Acionáveis %Tarefa-Revertido": "10%"}], "NETCHURN": [{"Executivo": "DARLENE JAQUES BRAGA", "Sellers ativos mês atual": "162", "Sellers ativos mês passado": "173", "Sellers em churn": "12", "Sellers Reativados": "1", "%Net churn": "-6,4%"}, {"Executivo": "MURILO PEREIRA DE JESUS", "Sellers ativos mês atual": "281", "Sellers ativos mês passado": "297", "Sellers em churn": "17", "Sellers Reativados": "1", "%Net churn": "-5,4%"}, {"Executivo": "ARTHUR MEDANHA ROCHA", "Sellers ativos mês atual": "341", "Sellers ativos mês passado": "369", "Sellers em churn": "28", "Sellers Reativados": "0", "%Net churn": "-7,6%"}, {"Executivo": "RODRIGO DA SILVA LOBO", "Sellers ativos mês atual": "154", "Sellers ativos mês passado": "168", "Sellers em churn": "15", "Sellers Reativados": "1", "%Net churn": "-8,3%"}, {"Executivo": "REGINA DE SOUSA MELO SILVA", "Sellers ativos mês atual": "200", "Sellers ativos mês passado": "215", "Sellers em churn": "19", "Sellers Reativados": "4", "%Net churn": "-7,0%"}, {"Executivo": "MARIA JULIANA LEITE", "Sellers ativos mês atual": "147", "Sellers ativos mês passado": "157", "Sellers em churn": "12", "Sellers Reativados": "2", "%Net churn": "-6,4%"}, {"Executivo": "ELIZABETH PEREIRA NUNES", "Sellers ativos mês atual": "101", "Sellers ativos mês passado": "110", "Sellers em churn": "9", "Sellers Reativados": "0", "%Net churn": "-8,2%"}, {"Executivo": "CYRLANETE PAULA E SILVA VASCONCELOS", "Sellers ativos mês atual": "180", "Sellers ativos mês passado": "187", "Sellers em churn": "7", "Sellers Reativados": "0", "%Net churn": "-3,7%"}, {"Executivo": "THIAGO TAVARES VASCONCELOS", "Sellers ativos mês atual": "327", "Sellers ativos mês passado": "346", "Sellers em churn": "22", "Sellers Reativados": "3", "%Net churn": "-5,5%"}, {"Executivo": "IGOR BISPO DOS SANTOS", "Sellers ativos mês atual": "158", "Sellers ativos mês passado": "169", "Sellers em churn": "12", "Sellers Reativados": "1", "%Net churn": "-6,5%"}, {"Executivo": "LUCAS DE OLIVEIRA", "Sellers ativos mês atual": "265", "Sellers ativos mês passado": "281", "Sellers em churn": "17", "Sellers Reativados": "1", "%Net churn": "-5,7%"}, {"Executivo": "MURILO RODRIGUES FERNANDES", "Sellers ativos mês atual": "157", "Sellers ativos mês passado": "171", "Sellers em churn": "14", "Sellers Reativados": "0", "%Net churn": "-8,2%"}, {"Executivo": "CAROLINA ZANONI", "Sellers ativos mês atual": "245", "Sellers ativos mês passado": "263", "Sellers em churn": "23", "Sellers Reativados": "5", "%Net churn": "-6,8%"}, {"Executivo": "DIEGO DE ARAÚJO RIBEIRO", "Sellers ativos mês atual": "159", "Sellers ativos mês passado": "165", "Sellers em churn": "8", "Sellers Reativados": "2", "%Net churn": "-3,6%"}], "PRODUTIVIDADE": [{"Executivo": "DARLENE JAQUES BRAGA", "Visitas": "321", "Sellers visitados": "177", "Prod média por dia útil": "19,7"}, {"Executivo": "MURILO PEREIRA DE JESUS", "Visitas": "329", "Sellers visitados": "210", "Prod média por dia útil": "23,3"}, {"Executivo": "ARTHUR MEDANHA ROCHA", "Visitas": "334", "Sellers visitados": "251", "Prod média por dia útil": "27,9"}, {"Executivo": "RODRIGO DA SILVA LOBO", "Visitas": "202", "Sellers visitados": "129", "Prod média por dia útil": "14,3"}, {"Executivo": "REGINA DE SOUSA MELO SILVA", "Visitas": "424", "Sellers visitados": "192", "Prod média por dia útil": "21,3"}, {"Executivo": "MARIA JULIANA LEITE", "Visitas": "254", "Sellers visitados": "127", "Prod média por dia útil": "14,1"}, {"Executivo": "ELIZABETH PEREIRA NUNES", "Visitas": "192", "Sellers visitados": "100", "Prod média por dia útil": "11,1"}, {"Executivo": "CYRLANETE PAULA E SILVA VASCONCELOS", "Visitas": "326", "Sellers visitados": "160", "Prod média por dia útil": "17,8"}, {"Executivo": "THIAGO TAVARES VASCONCELOS", "Visitas": "232", "Sellers visitados": "163", "Prod média por dia útil": "18,1"}, {"Executivo": "IGOR BISPO DOS SANTOS", "Visitas": "188", "Sellers visitados": "138", "Prod média por dia útil": "15,3"}, {"Executivo": "LUCAS DE OLIVEIRA", "Visitas": "201", "Sellers visitados": "149", "Prod média por dia útil": "16,4"}, {"Executivo": "MURILO RODRIGUES FERNANDES", "Visitas": "168", "Sellers visitados": "106", "Prod média por dia útil": "11,8"}, {"Executivo": "CAROLINA ZANONI", "Visitas": "327", "Sellers visitados": "177", "Prod média por dia útil": "19,7"}, {"Executivo": "DIEGO DE ARAÚJO RIBEIRO", "Visitas": "252", "Sellers visitados": "151", "Prod média por dia útil": "16,8"}], "AGENDA": [{"Executivo": "DARLENE JAQUES BRAGA", "Sellers agendados": "53", "Sellers aderentes à agenda": "53", "Sellers visitados": "177", "%Aderência à agenda": "100%"}, {"Executivo": "MURILO PEREIRA DE JESUS", "Sellers agendados": "75", "Sellers aderentes à agenda": "74", "Sellers visitados": "210", "%Aderência à agenda": "99%"}, {"Executivo": "ARTHUR MEDANHA ROCHA", "Sellers agendados": "55", "Sellers aderentes à agenda": "55", "Sellers visitados": "251", "%Aderência à agenda": "100%"}, {"Executivo": "RODRIGO DA SILVA LOBO", "Sellers agendados": "50", "Sellers aderentes à agenda": "45", "Sellers visitados": "129", "%Aderência à agenda": "90%"}, {"Executivo": "REGINA DE SOUSA MELO SILVA", "Sellers agendados": "56", "Sellers aderentes à agenda": "54", "Sellers visitados": "192", "%Aderência à agenda": "96%"}, {"Executivo": "MARIA JULIANA LEITE", "Sellers agendados": "37", "Sellers aderentes à agenda": "36", "Sellers visitados": "127", "%Aderência à agenda": "97%"}, {"Executivo": "ELIZABETH PEREIRA NUNES", "Sellers agendados": "69", "Sellers aderentes à agenda": "67", "Sellers visitados": "100", "%Aderência à agenda": "97%"}, {"Executivo": "CYRLANETE PAULA E SILVA VASCONCELOS", "Sellers agendados": "70", "Sellers aderentes à agenda": "68", "Sellers visitados": "160", "%Aderência à agenda": "97%"}, {"Executivo": "THIAGO TAVARES VASCONCELOS", "Sellers agendados": "54", "Sellers aderentes à agenda": "49", "Sellers visitados": "163", "%Aderência à agenda": "91%"}, {"Executivo": "IGOR BISPO DOS SANTOS", "Sellers agendados": "38", "Sellers aderentes à agenda": "38", "Sellers visitados": "138", "%Aderência à agenda": "100%"}, {"Executivo": "LUCAS DE OLIVEIRA", "Sellers agendados": "59", "Sellers aderentes à agenda": "49", "Sellers visitados": "149", "%Aderência à agenda": "83%"}, {"Executivo": "MURILO RODRIGUES FERNANDES", "Sellers agendados": "55", "Sellers aderentes à agenda": "51", "Sellers visitados": "106", "%Aderência à agenda": "93%"}, {"Executivo": "CAROLINA ZANONI", "Sellers agendados": "81", "Sellers aderentes à agenda": "67", "Sellers visitados": "177", "%Aderência à agenda": "83%"}, {"Executivo": "DIEGO DE ARAÚJO RIBEIRO", "Sellers agendados": "56", "Sellers aderentes à agenda": "56", "Sellers visitados": "151", "%Aderência à agenda": "100%"}], "AWARENESS": [{"Executivo": "DARLENE JAQUES BRAGA", "Sellers visitados": "177", "Sellers que responderam pesquisa": "76", "%Awareness": "46,91%"}, {"Executivo": "MURILO PEREIRA DE JESUS", "Sellers visitados": "210", "Sellers que responderam pesquisa": "134", "%Awareness": "47,69%"}, {"Executivo": "ARTHUR MEDANHA ROCHA", "Sellers visitados": "251", "Sellers que responderam pesquisa": "120", "%Awareness": "35,19%"}, {"Executivo": "RODRIGO DA SILVA LOBO", "Sellers visitados": "129", "Sellers que responderam pesquisa": "70", "%Awareness": "45,45%"}, {"Executivo": "REGINA DE SOUSA MELO SILVA", "Sellers visitados": "192", "Sellers que responderam pesquisa": "63", "%Awareness": "31,50%"}, {"Executivo": "MARIA JULIANA LEITE", "Sellers visitados": "127", "Sellers que responderam pesquisa": "61", "%Awareness": "41,50%"}, {"Executivo": "ELIZABETH PEREIRA NUNES", "Sellers visitados": "100", "Sellers que responderam pesquisa": "48", "%Awareness": "47,52%"}, {"Executivo": "CYRLANETE PAULA E SILVA VASCONCELOS", "Sellers visitados": "160", "Sellers que responderam pesquisa": "70", "%Awareness": "38,89%"}, {"Executivo": "THIAGO TAVARES VASCONCELOS", "Sellers visitados": "163", "Sellers que responderam pesquisa": "102", "%Awareness": "31,19%"}, {"Executivo": "IGOR BISPO DOS SANTOS", "Sellers visitados": "138", "Sellers que responderam pesquisa": "65", "%Awareness": "41,14%"}, {"Executivo": "LUCAS DE OLIVEIRA", "Sellers visitados": "149", "Sellers que responderam pesquisa": "79", "%Awareness": "29,81%"}, {"Executivo": "MURILO RODRIGUES FERNANDES", "Sellers visitados": "106", "Sellers que responderam pesquisa": "50", "%Awareness": "31,85%"}, {"Executivo": "CAROLINA ZANONI", "Sellers visitados": "177", "Sellers que responderam pesquisa": "55", "%Awareness": "22,45%"}, {"Executivo": "DIEGO DE ARAÚJO RIBEIRO", "Sellers visitados": "151", "Sellers que responderam pesquisa": "50", "%Awareness": "31,45%"}]};
+
+// ═══════════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════════
+let RAW = null, DATA = [], periodo = 'Jun/2026', barChart = null, userSetPeriodo = false;
+
+// ═══════════════════════════════════════════════════
+//  NAVIGATION
+// ═══════════════════════════════════════════════════
+function go(id, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('on'));
+  document.querySelectorAll('.tab').forEach(b => b.classList.remove('on'));
+  document.getElementById('pg-' + id).classList.add('on');
+  if (el) el.classList.add('on');
+}
+
+// ═══════════════════════════════════════════════════
+//  TIER LOGIC  (Junho/2026 thresholds)
+// ═══════════════════════════════════════════════════
+function pN(v) {
+  // Parse percentage or decimal string → number (or null)
+  if (v === null || v === undefined || v === '' || v === '-') return null;
+  const s = (v + '').replace(/\u2212/g, '-').replace(/[%\s]/g, '').replace(',', '.').trim();
+  const n = parseFloat(s);
+  return isNaN(n) ? null : n;
+}
+
+// ascending: higher = better
+function tierAsc(val, t1, t2, t3, t4, t5) {
+  if (val === null) return 'CR';
+  if (val >= t1) return 'T1';
+  if (val >= t2) return 'T2';
+  if (val >= t3) return 'T3';
+  if (val >= t4) return 'T4';
+  if (val >= t5) return 'T5';
+  return 'CR';
+}
+// descending: lower (more negative) = better  (Net Churn)
+function tierDesc(val, t1, t2, t3, t4, t5) {
+  // val is negative, e.g. -3.9
+  // T1: >= -2.69  means  val >= -2.69  (less negative)
+  if (val === null) return 'CR';
+  if (val >= t1) return 'T1';
+  if (val >= t2) return 'T2';
+  if (val >= t3) return 'T3';
+  if (val >= t4) return 'T4';
+  if (val >= t5) return 'T5';
+  return 'CR';
+}
+
+const SCORE_TABLES = {
+  tpv:        { T1:1.0, T2:0.8, T3:0.6, T4:0.4, T5:0.2, CR:0 },
+  acionaveis: { T1:3.0, T2:2.4, T3:1.8, T4:1.2, T5:0.6, CR:0 },
+  netChurn:   { T1:3.0, T2:2.4, T3:1.8, T4:1.2, T5:0.6, CR:0 },
+  awareness:  { T1:1.5, T2:1.2, T3:0.9, T4:0.6, T5:0.3, CR:0 },
+  agenda:     { T1:1.0, T2:0.8, T3:0.6, T4:0.4, T5:0.2, CR:0 },
+  prod:       { T1:0.5, T2:0.5, T3:0.5, T4:0.5, T5:0.5, CR:0 },
+};
+
+function calcTier(key, val) {
+  const n = pN(val);
+  if (key === 'tpv')        return tierAsc(n,  98.26, 96.83, 95.40, 93.49, 89.68);
+  if (key === 'acionaveis') return tierAsc(n,  18,    16.5,  15,    10.5,  6.3);
+  if (key === 'netChurn')   return tierDesc(n, -2.69, -3.04, -3.50, -3.76, -4.02);
+  if (key === 'awareness')  return tierAsc(n,  45,    40.5,  38.25, 36,    33.75);
+  if (key === 'agenda')     return tierAsc(n,  55,    49.5,  44,    38.5,  33);
+  if (key === 'prod')       return tierAsc(n,  6.0,   4.7,   4.1,   3.6,   2.8);
+  return 'CR';
+}
+
+function scoreFromTier(key, tier) {
+  return (SCORE_TABLES[key] || {})[tier] || 0;
+}
+
+// ═══════════════════════════════════════════════════
+//  HELPERS
+// ═══════════════════════════════════════════════════
+const fmt  = v  => (+v).toFixed(1).replace('.', ',');
+const pct  = (v, mx) => Math.min(100, Math.round(v / mx * 100));
+const sCol = (v, mx) => { const p = v/mx; return p >= 0.75 ? 'tl' : p >= 0.40 ? 'am' : 'rd'; };
+const sCSS = (v, mx) => ({ tl:'var(--teal)', am:'var(--amber)', rd:'var(--red)' }[sCol(v,mx)]);
+
+function barH(v, mx) {
+  const c = sCol(v, mx);
+  return `<div class="bw"><div class="btr"><div class="bf ${c}" style="width:${pct(v,mx)}%"></div></div><span class="bvl" style="color:${sCSS(v,mx)}">${fmt(v)}</span></div>`;
+}
+
+function tBadge(t) {
+  const map = { T1:'bT1', T2:'bT2', T3:'bT3', T4:'bT4', T5:'bT5', CR:'bCR' };
+  const lbl = t === 'CR' ? 'Crítico' : t;
+  return `<span class="badge ${map[t]||'bCR'}">${lbl}</span>`;
+}
+
+function findRow(arr, exec) {
+  const n = (exec+'').trim().toUpperCase().replace(/\s+/g,' ');
+  return (arr||[]).find(r => {
+    const e = r['Executivo']||r['executivo']||r['EXECUTIVO']||'';
+    return (e+'').trim().toUpperCase().replace(/\s+/g,' ') === n;
+  }) || {};
+}
+
+function col(row, ...keys) {
+  for (const k of keys) {
+    if (row[k] !== undefined && row[k] !== '') return row[k];
+  }
+  return '-';
+}
+
+function nomeExib(exec) {
+  const p = exec.trim().split(/\s+/);
+  return p[0][0].toUpperCase()+p[0].slice(1).toLowerCase()+(p.length>1?' '+p[p.length-1][0].toUpperCase()+'.':'');
+}
+
+// ═══════════════════════════════════════════════════
+//  BUILD DATA FROM RAW
+// ═══════════════════════════════════════════════════
+function buildFromRaw(raw) {
+  RAW = raw;
+
+  // detect period from data only if user hasn't manually set it
+  if (!userSetPeriodo) {
+    const first = (raw.TPV||[])[0]||{};
+    const mr = ((first['Mês']||first['Mes']||first['MÊS']||'')+'').replace(/\D/g,'');
+    if (mr.length===6) {
+      const MM=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+      periodo = MM[parseInt(mr.slice(4,6))-1]+'/'+mr.slice(0,4);
+      // Sync selectors
+      const sel = document.getElementById('sel-mes');
+      const inp = document.getElementById('inp-ano');
+      if (sel) sel.value = periodo.split('/')[0];
+      if (inp) inp.value = periodo.split('/')[1];
+    }
+  }
+
+  const execs = (raw.TPV||[]).map(r => r['Executivo']||r['executivo']||'').filter(Boolean);
+
+  DATA = execs.map(exec => {
+    const rT  = findRow(raw.TPV,          exec);
+    const rA  = findRow(raw.ACIONAVEIS,   exec);
+    const rN  = findRow(raw.NETCHURN,     exec);
+    const rP  = findRow(raw.PRODUTIVIDADE,exec);
+    const rAg = findRow(raw.AGENDA,       exec);
+    const rAw = findRow(raw.AWARENESS,    exec);
+
+    // raw metric values
+    const vTPV = col(rT,  'Variação de TPV versus mês passado');
+    const vAC  = col(rA,  'Total Acionáveis %Tarefa-Revertido');
+    const vNC  = col(rN,  '%Net churn');
+    const vAw  = col(rAw, '%Awareness');
+    const vAg  = col(rAg, '%Aderência à agenda');
+    const vPr  = col(rP,  'Prod média por dia útil');
+
+    // tiers
+    const tTPV = calcTier('tpv',        vTPV);
+    const tAC  = calcTier('acionaveis', vAC);
+    const tNC  = calcTier('netChurn',   vNC);
+    const tAw  = calcTier('awareness',  vAw);
+    const tAg  = calcTier('agenda',     vAg);
+    const tPr  = calcTier('prod',       vPr);
+
+    // scores
+    const sTPV = scoreFromTier('tpv',        tTPV);
+    const sAC  = scoreFromTier('acionaveis', tAC);
+    const sNC  = scoreFromTier('netChurn',   tNC);
+    const sAw  = scoreFromTier('awareness',  tAw);
+    const sAg  = scoreFromTier('agenda',     tAg);
+    const sPr  = scoreFromTier('prod',       tPr);
+
+    const blocoPerf = parseFloat((sTPV + sAC + sNC).toFixed(2));
+    const blocoAtu  = parseFloat((sAw  + sAg + sPr).toFixed(2));
+    const total     = parseFloat((blocoPerf + blocoAtu).toFixed(2));
+
+    return {
+      exec, nx: nomeExib(exec),
+      sTPV, sAC, sNC, sAw, sAg, sPr,
+      tTPV, tAC, tNC, tAw, tAg, tPr,
+      blocoPerf, blocoAtu, total,
+      // display values
+      vTPV, vAC, vNC, vAw, vAg, vPr,
+      tpvAtual: col(rT,'TPV Total mês atual'),
+      tpvAnt:   col(rT,'TPV Total mês passado'),
+      acTarefas:  col(rA,'Total Acionáveis Tarefas'),
+      acRevert:   col(rA,'Total Acionáveis Revertido'),
+      ncAtivos:   col(rN,'Sellers ativos mês atual'),
+      ncChurn:    col(rN,'Sellers em churn'),
+      ncReat:     col(rN,'Sellers Reativados'),
+      prVisitas:  col(rP,'Visitas'),
+      prSellers:  col(rP,'Sellers visitados'),
+      agAgend:    col(rAg,'Sellers agendados'),
+      agAder:     col(rAg,'Sellers aderentes à agenda'),
+      awVisit:    col(rAw,'Sellers visitados'),
+      awResp:     col(rAw,'Sellers que responderam pesquisa'),
+      // Absolute gap helpers
+      awAtivosN:  parseInt(col(rN,'Sellers ativos mês atual'))||0,  // CORRETO: base para awareness = ativos
+      awRespN:    parseInt(col(rAw,'Sellers que responderam pesquisa'))||0,
+      awVisitN:   parseInt(col(rAw,'Sellers visitados'))||0,  // mantido para exibição
+      acTarefasN: parseInt(col(rA,'Total Acionáveis Tarefas'))||0,
+      acRevertN:  parseInt(col(rA,'Total Acionáveis Revertido'))||0,
+    };
+  });
+
+  document.getElementById('tp-per').textContent   = periodo;
+  document.getElementById('tp-count').textContent  = DATA.length + ' consultores';
+
+  renderGerencial();
+  renderIndividual();
+  renderDiretoria();
+}
+
+// ═══════════════════════════════════════════════════
+//  LOAD BUILT-IN / FROM FILE
+// ═══════════════════════════════════════════════════
+function loadBuiltin() {
+  // Respeitar mes/ano do seletor
+  const sel = document.getElementById('sel-mes');
+  const inp = document.getElementById('inp-ano');
+  if (sel && inp && sel.value && inp.value) {
+    periodo = sel.value + '/' + inp.value;
+    userSetPeriodo = true;
+  }
+  buildFromRaw(BUILTIN);
+  const mesLabel = periodo || 'Jun/2026';
+  const st = document.getElementById('up-st');
+  if (st) st.textContent = '✅ Dados de ' + mesLabel + ' carregados!';
+  const btnR = document.getElementById('btn-reload');
+  if (btnR) btnR.textContent = '🔄 Recarregar ' + mesLabel;
+}
+
+function upFile(key, input) {
+  const file = input.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const wb = XLSX.read(e.target.result, { type:'array', codepage:65001 });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const aoa = XLSX.utils.sheet_to_json(ws, { header:1, defval:'' });
+      if (aoa.length < 2) { alert('Arquivo vazio'); return; }
+      const headers = aoa[0].map(h => (h+'').trim());
+      const rows = aoa.slice(1)
+        .filter(r => r.some(c => c !== ''))
+        .map(r => {
+          const obj = {};
+          headers.forEach((h,i) => { obj[h] = r[i] !== undefined ? (r[i]+'').trim() : ''; });
+          return obj;
+        });
+      // merge into BUILTIN clone
+      const cur = RAW || JSON.parse(JSON.stringify(BUILTIN));
+      cur[key] = rows;
+      document.getElementById('st-'+key).textContent = '✅ ' + file.name;
+      document.getElementById('ui-'+key).classList.add('ok');
+      buildFromRaw(cur);
+      document.getElementById('up-st').textContent = '✅ '+key+' atualizado!';
+      setTimeout(()=>document.getElementById('up-st').textContent='', 3000);
+    } catch(err) { alert('Erro ao ler arquivo: ' + err.message); }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function processFiles() {
+  buildFromRaw(RAW || BUILTIN);
+  document.getElementById('up-st').textContent = '✅ Dashboard processado!';
+  setTimeout(()=>document.getElementById('up-st').textContent='', 3000);
+}
+
+// ═══════════════════════════════════════════════════
+//  RENDER GERENCIAL
+// ═══════════════════════════════════════════════════
+function renderGerencial() {
+  const sorted = [...DATA].sort((a,b)=>b.total-a.total);
+  const avg = k => DATA.reduce((s,d)=>s+d[k],0)/DATA.length;
+  const above    = DATA.filter(d=>d.total/10>=0.75).length;
+  const critical = DATA.filter(d=>d.total/10<0.40).length;
+  const mid      = DATA.length - above - critical;
+
+  const posC = i => i===0?'g':i===1?'s':i===2?'b':'';
+  const posM = i => i===0?'🥇':i===1?'🥈':i===2?'🥉':(i+1)+'';
+
+  const rankH = sorted.map((d,i)=>`
+    <div class="rrow">
+      <div class="rpos ${posC(i)}">${posM(i)}</div>
+      <div class="rname">${d.nx}</div>
+      <div style="flex:2">${barH(d.total,10)}</div>
+    </div>`).join('');
+
+  const tableR = sorted.map(d=>`<tr>
+    <td style="font-weight:700;color:var(--navy)">${d.nx}</td>
+    <td style="text-align:center">${tBadge(d.tTPV)}</td>
+    <td style="text-align:center">${tBadge(d.tAC)}</td>
+    <td style="text-align:center">${tBadge(d.tNC)}</td>
+    <td style="text-align:center">${tBadge(d.tAw)}</td>
+    <td style="text-align:center">${tBadge(d.tAg)}</td>
+    <td style="text-align:center">${tBadge(d.tPr)}</td>
+    <td style="text-align:center;font-weight:700;color:${sCSS(d.blocoPerf,7)}">${fmt(d.blocoPerf)}</td>
+    <td style="text-align:center;font-weight:700;color:${sCSS(d.blocoAtu,3)}">${fmt(d.blocoAtu)}</td>
+    <td style="text-align:center;font-weight:800;font-size:13px;color:${sCSS(d.total,10)}">${fmt(d.total)}</td>
+  </tr>`).join('');
+
+  document.getElementById('ger-root').innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;flex-wrap:wrap;gap:8px">
+      <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:var(--slate)">Período: ${periodo}</div>
+      <button class="btn bn" onclick="pdfGerencial()">📄 PDF Diretoria</button>
+    </div>
+    <div class="kstrip">
+      <div class="kcard"><div class="kl">Score Médio</div><div class="kv blue">${fmt(avg('total'))}</div><div class="ks">de 10,0 pts</div></div>
+      <div class="kcard tl"><div class="kl">Média Perf.</div><div class="kv tl">${fmt(avg('blocoPerf'))}</div><div class="ks">de 7,0 pts</div></div>
+      <div class="kcard"><div class="kl">Média Atu.</div><div class="kv">${fmt(avg('blocoAtu'))}</div><div class="ks">de 3,0 pts</div></div>
+      <div class="kcard nv"><div class="kl">Consultores</div><div class="kv">${DATA.length}</div><div class="ks">total equipe</div></div>
+      <div class="kcard tl"><div class="kl">Meta ≥75%</div><div class="kv tl">${above}</div><div class="ks">consultores</div></div>
+      <div class="kcard am"><div class="kl">Em Desenv.</div><div class="kv am">${mid}</div><div class="ks">40–74%</div></div>
+      <div class="kcard rd"><div class="kl">Crítico</div><div class="kv rd">${critical}</div><div class="ks">&lt;40%</div></div>
+    </div>
+    <div class="grid2">
+      <div class="panel">
+        <div class="ptitle">🏆 Ranking</div>
+        ${rankH}
+      </div>
+      <div class="panel">
+        <div class="ptitle">📊 Score por Consultor</div>
+        <div class="leg">
+          <div class="li"><div class="ld" style="background:var(--blue)"></div>Performance</div>
+          <div class="li"><div class="ld" style="background:var(--teal)"></div>Atuação</div>
+        </div>
+        <div style="position:relative;height:${DATA.length*30+50}px"><canvas id="cBar"></canvas></div>
+      </div>
+    </div>
+    <div class="sh">📋 Quadro Geral — Tiers e Scores</div>
+    <div class="twrap">
+      <table><thead><tr>
+        <th>Consultor</th>
+        <th style="text-align:center">TPV</th><th style="text-align:center">Acionáveis</th><th style="text-align:center">Net Churn</th>
+        <th style="text-align:center">Awareness</th><th style="text-align:center">Agenda</th><th style="text-align:center">Produtiv.</th>
+        <th style="text-align:center">Perf /7</th><th style="text-align:center">Atu /3</th><th style="text-align:center">Total /10</th>
+      </tr></thead><tbody>${tableR}</tbody></table>
+    </div>`;
+
+  setTimeout(()=>{
+    const ctx = document.getElementById('cBar');
+    if (!ctx) return;
+    if (barChart) { barChart.destroy(); barChart = null; }
+    barChart = new Chart(ctx, {
+      type:'bar',
+      data:{
+        labels: sorted.map(d=>d.nx),
+        datasets:[
+          {label:'Performance',data:sorted.map(d=>d.blocoPerf),backgroundColor:'rgba(30,111,217,.82)',borderRadius:3,stack:'s'},
+          {label:'Atuação',    data:sorted.map(d=>d.blocoAtu), backgroundColor:'rgba(13,158,126,.82)', borderRadius:3,stack:'s'}
+        ]
+      },
+      options:{
+        indexAxis:'y',responsive:true,maintainAspectRatio:false,
+        scales:{x:{stacked:true,max:10,grid:{color:'rgba(0,0,0,.05)'},ticks:{font:{size:10}}},y:{stacked:true,ticks:{font:{size:11,weight:'600'}}}},
+        plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.dataset.label+': '+c.raw.toFixed(1).replace('.',',')}}}
+      }
+    });
+  }, 50);
+}
+
+// ═══════════════════════════════════════════════════
+//  RENDER INDIVIDUAL
+// ═══════════════════════════════════════════════════
+function renderIndividual() {
+  const opts = DATA.map(d=>`<option value="${d.exec}">${d.exec}</option>`).join('');
+  document.getElementById('ind-root').innerHTML = `
+    <div class="ibar">
+      <label style="font-size:12.5px;font-weight:700">Consultor:</label>
+      <select class="isel" id="sel-ind" onchange="renderIndCard()">${opts}</select>
+      <button class="btn bb" onclick="pdfIndividual()">📄 PDF Individual</button>
+    </div>
+    <div id="ind-card"></div>`;
+  renderIndCard();
+}
+
+function renderIndCard() {
+  const sel = document.getElementById('sel-ind');
+  if (!sel) return;
+  const d = DATA.find(x=>x.exec===sel.value);
+  if (!d) return;
+
+  const gP = parseFloat((7-d.blocoPerf).toFixed(2));
+  const gA = parseFloat((3-d.blocoAtu).toFixed(2));
+  const gT = parseFloat((10-d.total).toFixed(2));
+  const sc = sCol(d.total,10);
+  const stTxt = sc==='tl'?'✅ Desempenho Satisfatório':sc==='am'?'⚠️ Em Desenvolvimento':'🔴 Atenção Requerida';
+
+  // T1 metas por KPI
+  const T1_META = {
+    'TPV':                   '≥98,26%',
+    'Acionáveis Comerciais': '≥18%',
+    'Net Churn':             '≥−2,69%',
+    'Awareness (Pesquisa)':  '≥45%',
+    'Aderência à Agenda':    '≥55%',
+    'Produtividade':         '≥6,0/dia',
+  };
+
+  const rowK = (label, val, max, mxL, t1meta) => {
+    const g    = parseFloat((max-val).toFixed(2));
+    const isT1 = g <= 0;
+    return `<div class="krow">
+      <div class="krn" style="flex:1.6">
+        ${label}
+        <div style="font-size:9px;font-weight:500;color:var(--slate);margin-top:1px">
+          Meta T1: <strong style="color:var(--teal)">${t1meta||''}</strong>
+          ${isT1 ? ' <span style="background:#E6F7F0;color:#0B7A55;border-radius:20px;padding:1px 6px;font-size:8.5px;font-weight:700">&#11088; Atingido</span>' : ''}
+        </div>
+      </div>
+      <div class="krb">${barH(val,max)}</div>
+      <div class="krs" style="color:${sCSS(val,max)}">${fmt(val)}<span style="color:var(--slate);font-weight:400">/${mxL}</span></div>
+      <div class="krg">${g>0?`<span style="color:var(--amber)">&#8722;${fmt(g)}</span>`:'<span style="color:var(--teal);font-weight:700">&#11088; T1</span>'}</div>
+    </div>`;
+  };
+
+  // detail rows
+  const kpis = [
+    {name:'TPV',                bloco:'Performance', tier:d.tTPV, score:d.sTPV, max:1.0,
+     metricLbl:'Variação TPV', mval:d.vTPV, t1meta:'≥98,26%',
+     vals:[{l:'TPV Mês Atual',v:d.tpvAtual},{l:'TPV Mês Ant.',v:d.tpvAnt},{l:'Variação',v:d.vTPV}]},
+    {name:'Acionáveis Comerciais',bloco:'Performance',tier:d.tAC, score:d.sAC, max:3.0,
+     metricLbl:'% Reversão',  mval:d.vAC, t1meta:'≥18%',
+     acMeta: Math.ceil(d.acTarefasN*0.18), acRevert: d.acRevertN, acTarefas: d.acTarefasN,
+     vals:[{l:'Tarefas',v:d.acTarefas},{l:'Revertidos',v:d.acRevert},{l:'% Reversão',v:d.vAC}]},
+    {name:'Net Churn',          bloco:'Performance', tier:d.tNC, score:d.sNC, max:3.0,
+     metricLbl:'% Net Churn', mval:d.vNC, t1meta:'≥−2,69%',
+     vals:[{l:'Sellers Ativos',v:d.ncAtivos},{l:'Em Churn',v:d.ncChurn},{l:'Reativados',v:d.ncReat},{l:'% Churn',v:d.vNC}]},
+    {name:'Awareness',          bloco:'Atuação',     tier:d.tAw, score:d.sAw, max:1.5,
+     metricLbl:'% Awareness', mval:d.vAw, t1meta:'≥45%',
+     awMeta: Math.ceil(d.awAtivosN*0.45), awResp: d.awRespN, awAtivos: d.awAtivosN, awVisit: d.awVisitN,
+     vals:[{l:'Ativos',v:String(d.awAtivosN)},{l:'Visitados',v:d.awVisit},{l:'Responderam',v:d.awResp},{l:'% Awareness',v:d.vAw}]},
+    {name:'Agenda',             bloco:'Atuação',     tier:d.tAg, score:d.sAg, max:1.0,
+     metricLbl:'% Aderência', mval:d.vAg, t1meta:'≥55%',
+     vals:[{l:'Agendados',v:d.agAgend},{l:'Aderentes',v:d.agAder},{l:'% Aderência',v:d.vAg}]},
+    {name:'Produtividade',      bloco:'Atuação',     tier:d.tPr, score:d.sPr, max:0.5,
+     metricLbl:'Prod/Dia Útil',mval:d.vPr, t1meta:'≥6,0/dia',
+     vals:[{l:'Total Visitas',v:d.prVisitas},{l:'Sellers Visit.',v:d.prSellers},{l:'Prod/Dia',v:d.vPr}]},
+  ];
+
+  const KPI_T1 = {
+    'TPV':                  '≥98,26%',
+    'Acionáveis Comerciais':'≥18%',
+    'Net Churn':            '≥−2,69%',
+    'Awareness':            '≥45%',
+    'Agenda':               '≥55%',
+    'Produtividade':        '≥6,0/dia',
+  };
+
+  const detailRows = kpis.map(k=>{
+    const gap  = parseFloat((k.max-k.score).toFixed(2));
+    const t1m  = KPI_T1[k.name] || '—';
+    const isT1 = k.tier === 'T1';
+    const vals = k.vals.map(v=>`<span style="margin-right:8px"><strong style="color:var(--tx)">${v.v}</strong> <span style="color:var(--slate)">${v.l}</span></span>`).join('');
+
+    // Absolute gap chip for Awareness and Acionáveis
+    let absGapChip = '';
+    if (k.name === 'Awareness' && k.awMeta !== undefined) {
+      const absGap = k.awMeta - k.awResp;
+      if (absGap > 0) {
+        absGapChip = `<div style="margin-top:4px;display:inline-flex;align-items:center;gap:4px;background:#FFF7ED;border:1px solid #FED7AA;border-radius:8px;padding:2px 8px;font-size:10px;font-weight:700;color:#C2410C">
+          🎯 Faltam <b>${absGap} pesquisas</b> (tem ${k.awResp}, meta ${k.awMeta} de ${k.awAtivos} ativos)
+        </div>`;
+      } else {
+        absGapChip = `<div style="margin-top:4px;display:inline-flex;align-items:center;gap:4px;background:#F0FDF4;border:1px solid #86EFAC;border-radius:8px;padding:2px 8px;font-size:10px;font-weight:700;color:#15803D">✅ Meta atingida! (${k.awResp} pesquisas)</div>`;
+      }
+    }
+    if (k.name === 'Acionáveis Comerciais' && k.acMeta !== undefined) {
+      const absGap = k.acMeta - k.acRevert;
+      if (absGap > 0) {
+        absGapChip = `<div style="margin-top:4px;display:inline-flex;align-items:center;gap:4px;background:#FFF7ED;border:1px solid #FED7AA;border-radius:8px;padding:2px 8px;font-size:10px;font-weight:700;color:#C2410C">
+          🎯 Faltam <b>${absGap} reversões</b> (tem ${k.acRevert}, meta ${k.acMeta} de ${k.acTarefas} tarefas)
+        </div>`;
+      } else {
+        absGapChip = `<div style="margin-top:4px;display:inline-flex;align-items:center;gap:4px;background:#F0FDF4;border:1px solid #86EFAC;border-radius:8px;padding:2px 8px;font-size:10px;font-weight:700;color:#15803D">✅ Meta atingida! (${k.acRevert} reversões)</div>`;
+      }
+    }
+
+    return `<tr>
+      <td style="font-weight:700">${k.name}${absGapChip}</td>
+      <td><span style="font-size:9.5px;color:var(--slate);font-weight:600">${k.bloco}</span></td>
+      <td style="text-align:center">${tBadge(k.tier)}</td>
+      <td style="text-align:center">
+        <span style="display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:700;background:${isT1?'#E6F7F0':'#F8FAFC'};color:${isT1?'#0B7A55':'#64748B'};border:1px solid ${isT1?'#A3DFC5':'#E2E8F0'};white-space:nowrap">
+          ${isT1?'⭐ ':''}<b>${t1m}</b>${isT1?' ✓':''}
+        </span>
+      </td>
+      <td style="text-align:center;font-weight:700;color:${sCSS(k.score,k.max)}">${fmt(k.score)}</td>
+      <td style="text-align:center;color:var(--slate)">${fmt(k.max)}</td>
+      <td style="text-align:center">${gap>0?`<span style="color:var(--red);font-weight:700">−${fmt(gap)}</span>`:(isT1?'<span style="color:var(--teal);font-weight:700">⭐ T1</span>':'<span style="color:var(--teal);font-weight:700">✓</span>')}</td>
+      <td style="font-size:10.5px">${vals}</td>
+    </tr>`;
+  }).join('');
+
+  const mel = [];
+  if(d.sTPV<1)  mel.push({t:`TPV: faltam ${fmt(1-d.sTPV)} pts — variação atual ${d.vTPV}`,c:'r'});
+  if(d.sAC<3) {
+    const acMeta = Math.ceil(d.acTarefasN*0.18);
+    const acGapAbs = Math.max(0, acMeta - d.acRevertN);
+    mel.push({t:`Acionáveis: faltam ${acGapAbs} reversões para meta (tem ${d.acRevertN}, precisa de ${acMeta} de ${d.acTarefasN} tarefas — ${d.vAC} atual)`,c:d.sAC<1.5?'r':'y'});
+  }
+  if(d.sNC<3)   mel.push({t:`Net Churn: reduzir evasão — atual ${d.vNC} (${fmt(d.sNC)}/3,0)`,c:d.sNC<1.5?'r':'y'});
+  if(d.sAw<1.5) {
+    const awMeta = Math.ceil(d.awAtivosN*0.45);
+    const awGapAbs = Math.max(0, awMeta - d.awRespN);
+    mel.push({t:`Awareness: faltam ${awGapAbs} pesquisas para meta (tem ${d.awRespN}, precisa de ${awMeta} de ${d.awAtivosN} ativos — ${d.vAw} atual)`,c:d.sAw===0?'r':'y'});
+  }
+  if(d.sAg<1)   mel.push({t:`Agenda: melhorar aderência — atual ${d.vAg} (${fmt(d.sAg)}/1,0)`,c:'y'});
+  if(d.sPr<0.5) mel.push({t:`Produtividade: aumentar visitas/dia — atual ${d.vPr} (${fmt(d.sPr)}/0,5)`,c:'y'});
+
+  document.getElementById('ind-card').innerHTML = `
+    <div class="hero">
+      <div><div class="h-name">${d.exec}</div><div class="h-per">Período: ${periodo}</div></div>
+      <div style="text-align:right">
+        <div class="h-score">${fmt(d.total)}</div>
+        <div class="h-max">/ 10,0 pontos</div>
+        <div><span class="h-st">${stTxt}</span></div>
+      </div>
+    </div>
+    <div class="bgrid">
+      <div class="bcard">
+        <div class="bhead">
+          <div><div class="btag">Bloco de Performance</div><div class="bnom">TPV + Acionáveis + Net Churn</div></div>
+          <div style="text-align:right"><div class="bsv" style="color:${sCSS(d.blocoPerf,7)}">${fmt(d.blocoPerf)}</div><div class="bmx">/ 7,0 pts</div></div>
+        </div>
+        ${rowK('TPV',d.sTPV,1,'1,0','≥98,26%')}
+        ${(()=>{
+          const acMeta=Math.ceil(d.acTarefasN*0.18); const acGap=Math.max(0,acMeta-d.acRevertN);
+          const chip=acGap>0?`<span style="display:inline-block;margin-left:6px;background:#FFF7ED;border:1px solid #FED7AA;border-radius:6px;padding:1px 6px;font-size:9px;font-weight:700;color:#C2410C">Faltam ${acGap} reversões</span>`:`<span style="display:inline-block;margin-left:6px;background:#F0FDF4;border:1px solid #86EFAC;border-radius:6px;padding:1px 6px;font-size:9px;font-weight:700;color:#15803D">✅ Meta OK</span>`;
+          return rowK('Acionáveis Comerciais '+chip,d.sAC,3,'3,0','≥18%');
+        })()}
+        ${rowK('Net Churn',d.sNC,3,'3,0','≥−2,69%')}
+        ${gP>0?`<div class="alrt awk">⚠️ Faltam <strong>${fmt(gP)}&nbsp;pts</strong> para o máximo do Bloco de Performance</div>`:'<div class="alrt aok">✅ Bloco de Performance no score máximo!</div>'}
+      </div>
+      <div class="bcard">
+        <div class="bhead">
+          <div><div class="btag">Bloco de Atuação</div><div class="bnom">Awareness + Agenda + Produtividade</div></div>
+          <div style="text-align:right"><div class="bsv" style="color:${sCSS(d.blocoAtu,3)}">${fmt(d.blocoAtu)}</div><div class="bmx">/ 3,0 pts</div></div>
+        </div>
+        ${(()=>{
+          const awMeta=Math.ceil(d.awAtivosN*0.45); const awGap=Math.max(0,awMeta-d.awRespN);
+          const chip=awGap>0?`<span style="display:inline-block;margin-left:6px;background:#FFF7ED;border:1px solid #FED7AA;border-radius:6px;padding:1px 6px;font-size:9px;font-weight:700;color:#C2410C">Faltam ${awGap} pesquisas</span>`:`<span style="display:inline-block;margin-left:6px;background:#F0FDF4;border:1px solid #86EFAC;border-radius:6px;padding:1px 6px;font-size:9px;font-weight:700;color:#15803D">✅ Meta OK</span>`;
+          return rowK('Awareness (Pesquisa) '+chip,d.sAw,1.5,'1,5','≥45%');
+        })()}
+        ${rowK('Aderência à Agenda',d.sAg,1,'1,0','≥55%')}
+        ${rowK('Produtividade',d.sPr,0.5,'0,5','≥6,0/dia')}
+        ${gA>0?`<div class="alrt awk">⚠️ Faltam <strong>${fmt(gA)}&nbsp;pts</strong> para o máximo do Bloco de Atuação</div>`:'<div class="alrt aok">✅ Bloco de Atuação no score máximo!</div>'}
+      </div>
+    </div>
+    <div class="sh">📋 Detalhamento dos KPIs</div>
+    <div class="twrap" style="margin-bottom:1.2rem">
+      <table><thead><tr>
+        <th>KPI</th><th>Bloco</th><th style="text-align:center">Tier Atual</th>
+        <th style="text-align:center;background:#0B7A55;color:#fff">Meta T1</th>
+        <th style="text-align:center">Score</th><th style="text-align:center">Máx</th>
+        <th style="text-align:center">Gap p/ T1</th><th>Valores do Período</th>
+      </tr></thead><tbody>${detailRows}</tbody></table>
+    </div>
+    ${mel.length>0?`
+    <div class="sh">🎯 Plano de Melhoria</div>
+    <div class="melbox">
+      ${mel.map(m=>`<div class="melrow"><div class="meldot ${m.c}"></div><span>${m.t}</span></div>`).join('')}
+      <div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--bdr);font-size:10.5px;color:var(--slate)">
+        Gap total: <strong>${fmt(gT)} pontos</strong> para atingir o score máximo de 10,0
+      </div>
+    </div>` : `<div class="alrt aok" style="margin-top:1rem;font-size:13px">🏆 Parabéns! Score máximo em todos os KPIs!</div>`}`;
+}
+
+// ═══════════════════════════════════════════════════
+//  RENDER DIRETORIA
+// ═══════════════════════════════════════════════════
+function renderDiretoria() {
+  const sorted = [...DATA].sort((a,b)=>b.total-a.total);
+  const avg    = k => DATA.reduce((s,d)=>s+d[k],0)/DATA.length;
+  const above  = DATA.filter(d=>d.total/10>=0.75).length;
+  const crit   = DATA.filter(d=>d.total/10<0.40).length;
+
+  const hC = d => {
+    const p = d.total/10;
+    if(p>=0.75) return {bg:'#E6F7F0',br:'#A3DFC5',tx:'#0B7A55'};
+    if(p>=0.40) return {bg:'#FEF3E2',br:'#F5C88A',tx:'#9A5B10'};
+    return          {bg:'#FDEAEA',br:'#F5A8A8',tx:'#D94040'};
+  };
+
+  const hCells = sorted.map(d=>{
+    const c=hC(d);
+    return `<div class="hcell" style="background:${c.bg};border-color:${c.br}">
+      <div class="hname" style="color:${c.tx}">${d.nx}</div>
+      <div class="hscore" style="color:${c.tx}">${fmt(d.total)}</div>
+    </div>`;
+  }).join('');
+
+  const kA  = k => DATA.reduce((s,d)=>s+d[k],0)/DATA.length;
+  const kT1 = k => DATA.filter(d=>d[k]==='T1').length;
+  const kCR = k => DATA.filter(d=>d[k]==='CR').length;
+
+  const execRows = sorted.map((d,i)=>{
+    const sc=sCol(d.total,10);
+    const sb=sc==='tl'?'bmeta':sc==='am'?'bdev':'bcrit';
+    const st=sc==='tl'?'Meta':sc==='am'?'Em Dev.':'Crítico';
+    return `<tr>
+      <td style="text-align:center;font-weight:700;color:var(--slate)">${i+1}</td>
+      <td style="font-weight:700;color:var(--navy)">${d.nx}</td>
+      <td style="text-align:center">${tBadge(d.tTPV)}</td>
+      <td style="text-align:center">${tBadge(d.tAC)}</td>
+      <td style="text-align:center">${tBadge(d.tNC)}</td>
+      <td style="text-align:center">${tBadge(d.tAw)}</td>
+      <td style="text-align:center">${tBadge(d.tAg)}</td>
+      <td style="text-align:center">${tBadge(d.tPr)}</td>
+      <td style="text-align:center;font-weight:700;color:${sCSS(d.blocoPerf,7)}">${fmt(d.blocoPerf)}</td>
+      <td style="text-align:center;font-weight:700;color:${sCSS(d.blocoAtu,3)}">${fmt(d.blocoAtu)}</td>
+      <td style="text-align:center;font-weight:800;font-size:13px;color:${sCSS(d.total,10)}">${fmt(d.total)}</td>
+      <td><span class="badge ${sb}">${st}</span></td>
+    </tr>`;
+  }).join('');
+
+  const kpiPanel = (title, key, max) => `
+    <div class="panel">
+      <div class="ptitle">${title}</div>
+      <div style="font-size:24px;font-weight:900;color:var(--blue);margin-bottom:3px">${fmt(kA(key))}<span style="font-size:13px;color:var(--slate);font-weight:400">/${max.toFixed(1).replace('.',',')}</span></div>
+      <div style="font-size:11px;color:var(--slate);margin-bottom:8px">${kT1('t'+key.charAt(0).toUpperCase()+key.slice(1))} em T1 · ${kCR('t'+key.charAt(0).toUpperCase()+key.slice(1))} críticos</div>
+      ${barH(kA(key),max)}
+    </div>`;
+
+  document.getElementById('dir-root').innerHTML = `
+    <div class="dhero">
+      <div>
+        <div class="dl">📊 Painel da Diretoria</div>
+        <div class="dh1">Visão Executiva — Performance da Equipe</div>
+        <div class="dsub">Período: ${periodo} &nbsp;·&nbsp; ${DATA.length} consultores</div>
+        <div style="margin-top:1rem"><button class="btn bb" onclick="pdfGerencial()">📄 PDF Diretoria</button></div>
+      </div>
+      <div class="dkrow">
+        <div class="dk"><div class="dkl">Score Médio</div><div class="dkv">${fmt(avg('total'))}</div><div class="dks">de 10,0 pts</div></div>
+        <div class="dk"><div class="dkl">Meta ≥75%</div><div class="dkv">${above}/${DATA.length}</div><div class="dks">${Math.round(above/DATA.length*100)}% equipe</div></div>
+        <div class="dk"><div class="dkl">Situação Crítica</div><div class="dkv">${crit}</div><div class="dks">consultores &lt;40%</div></div>
+        <div class="dk"><div class="dkl">Média Perf.</div><div class="dkv">${fmt(avg('blocoPerf'))}</div><div class="dks">de 7,0 pts</div></div>
+      </div>
+    </div>
+    <div class="grid1"><div class="panel">
+      <div class="ptitle">🌡️ Mapa de Calor — Score Total</div>
+      <div class="leg">
+        <div class="li"><div class="ld" style="background:#E6F7F0;border:1px solid #A3DFC5"></div>≥75% Meta</div>
+        <div class="li"><div class="ld" style="background:#FEF3E2;border:1px solid #F5C88A"></div>40–74% Desenv.</div>
+        <div class="li"><div class="ld" style="background:#FDEAEA;border:1px solid #F5A8A8"></div>&lt;40% Crítico</div>
+      </div>
+      <div class="hgrid">${hCells}</div>
+    </div></div>
+    <div class="grid3">
+      <div class="panel">
+        <div class="ptitle">🎯 Acionáveis Comerciais</div>
+        <div style="font-size:24px;font-weight:900;color:var(--blue);margin-bottom:3px">${fmt(kA('sAC'))}<span style="font-size:13px;color:var(--slate);font-weight:400">/3,0</span></div>
+        <div style="font-size:11px;color:var(--slate);margin-bottom:8px">${kT1('tAC')} em T1 · ${kCR('tAC')} críticos</div>
+        ${barH(kA('sAC'),3)}
+      </div>
+      <div class="panel">
+        <div class="ptitle">📉 Net Churn</div>
+        <div style="font-size:24px;font-weight:900;color:var(--blue);margin-bottom:3px">${fmt(kA('sNC'))}<span style="font-size:13px;color:var(--slate);font-weight:400">/3,0</span></div>
+        <div style="font-size:11px;color:var(--slate);margin-bottom:8px">${kT1('tNC')} em T1 · ${kCR('tNC')} críticos</div>
+        ${barH(kA('sNC'),3)}
+      </div>
+      <div class="panel">
+        <div class="ptitle">📊 Awareness</div>
+        <div style="font-size:24px;font-weight:900;color:var(--blue);margin-bottom:3px">${fmt(kA('sAw'))}<span style="font-size:13px;color:var(--slate);font-weight:400">/1,5</span></div>
+        <div style="font-size:11px;color:var(--slate);margin-bottom:8px">${kT1('tAw')} em T1 · ${kCR('tAw')} críticos</div>
+        ${barH(kA('sAw'),1.5)}
+      </div>
+    </div>
+    <div class="sh">📋 Quadro Executivo Completo</div>
+    <div class="twrap">
+      <table><thead><tr>
+        <th>Pos.</th><th>Consultor</th>
+        <th style="text-align:center">TPV</th><th style="text-align:center">Acionáveis</th><th style="text-align:center">Net Churn</th>
+        <th style="text-align:center">Awareness</th><th style="text-align:center">Agenda</th><th style="text-align:center">Produtiv.</th>
+        <th style="text-align:center">Perf /7</th><th style="text-align:center">Atu /3</th><th style="text-align:center">Total /10</th><th>Status</th>
+      </tr></thead><tbody>${execRows}</tbody></table>
+    </div>`;
+}
+
+// ═══════════════════════════════════════════════════
+//  PDF INDIVIDUAL (2 páginas – layout melhorado)
+// ═══════════════════════════════════════════════════
+function pdfIndividual() {
+  const sel = document.getElementById('sel-ind');
+  if (!sel) { alert('Dados não carregados'); return; }
+  const d = DATA.find(x => x.exec === sel.value);
+  if (!d) { alert('Consultor não encontrado'); return; }
+
+  // Normalize accented chars for helvetica PDF font
+  function N(s){ return String(s||'').replace(/[áàãâ]/g,'a').replace(/[ÁÀÃ]/g,'A').replace(/[éèê]/g,'e').replace(/[ÉÈÊ]/g,'E').replace(/[íìî]/g,'i').replace(/[ÍÌÎ]/g,'I').replace(/[óòõô]/g,'o').replace(/[ÓÒÕÔ]/g,'O').replace(/[úùû]/g,'u').replace(/[ÚÙÛ]/g,'U').replace(/ç/g,'c').replace(/Ç/g,'C').replace(/ñ/g,'n'); }
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  const W = 210, H = 297, M = 14, IW = W - M * 2;
+
+  // ── cores ──
+  const NAVY  = [15, 37, 71];
+  const BLUE  = [30, 111, 217];
+  const TEAL  = [13, 158, 126];
+  const AMBER = [232, 146, 42];
+  const RED   = [217, 64, 64];
+  const GRAY  = [100, 116, 139];
+  const LGRAY = [226, 232, 240];
+  const BG    = [248, 250, 253];
+
+  const tierC = t => ({ T1: TEAL, T2: BLUE, T3: AMBER, T4: [180,100,20], T5: RED, CR: GRAY }[t] || GRAY);
+  const tierBG= t => ({ T1:[230,247,240], T2:[235,243,255], T3:[254,243,226], T4:[253,238,218], T5:[253,234,234], CR:[244,244,246] }[t] || [244,244,246]);
+  const scoreRGB = (v,mx) => { const p=v/mx; return p>=0.75?TEAL:p>=0.4?AMBER:RED; };
+
+  // ════════════════════════════
+  //  PÁGINA 1
+  // ════════════════════════════
+
+  // Header navy
+  doc.setFillColor(...NAVY); doc.rect(0, 0, W, 34, 'F');
+  doc.setFillColor(...BLUE); doc.rect(0, 29, W, 5, 'F');
+
+  // Subtítulo
+  doc.setFontSize(7); doc.setFont('helvetica','normal'); doc.setTextColor(120,160,210);
+  doc.text(N('RELATÓRIO DE PERFORMANCE INDIVIDUAL  |  CONFIDENCIAL'), M, 10);
+
+  // Nome
+  doc.setFontSize(15); doc.setFont('helvetica','bold'); doc.setTextColor(255,255,255);
+  const nm = d.exec.length > 46 ? d.exec.substring(0,45)+'…' : d.exec;
+  doc.text(N(nm), M, 23);
+
+  // Período
+  doc.setFontSize(7.5); doc.setFont('helvetica','normal'); doc.setTextColor(160,200,240);
+  doc.text(N('Período: ' + periodo + '   |   Gerado em: ' + new Date().toLocaleDateString('pt-BR')), M, 30);
+
+  // ── Banner Score Total ──
+  let y = 40;
+  const sc = scoreRGB(d.total, 10);
+  const stT = d.total/10>=0.75 ? 'Desempenho Satisfatorio' : d.total/10>=0.4 ? 'Em Desenvolvimento' : 'Atencao Requerida';
+
+  // Fundo principal
+  doc.setFillColor(...sc);
+  doc.roundedRect(M, y, IW, 24, 3, 3, 'F');
+
+  // Label pequeno
+  doc.setFontSize(7);
+  doc.setFont('helvetica', 'normal'); doc.setLanguage && doc.setLanguage('pt-BR');
+  doc.setTextColor(255, 255, 255);
+  doc.text(N('SCORE TOTAL DO PERIODO'), M+5, y+7);
+
+  // Score grande
+  doc.setFontSize(28);
+  doc.setFont('helvetica', 'bold');
+  doc.setTextColor(255, 255, 255);
+  doc.text(N(fmt(d.total)), M+5, y+20);
+
+  // Divisao /10,0
+  doc.setFontSize(11);
+  doc.setFont('helvetica', 'normal');
+  doc.setTextColor(255, 255, 255);
+  // dynamic offset based on score text width
+  const _scoreStr = fmt(d.total);
+  const _scoreOffset = _scoreStr.length >= 4 ? 46 : 38;
+  doc.text(N('/ 10,0'), M+_scoreOffset, y+20);
+
+  // Badge status com fundo escurecido (sem GState)
+  const badgeR = Math.max(0, sc[0]-45);
+  const badgeG = Math.max(0, sc[1]-45);
+  const badgeB = Math.max(0, sc[2]-45);
+  doc.setFillColor(badgeR, badgeG, badgeB);
+  doc.roundedRect(M+IW-70, y+6, 68, 13, 3, 3, 'F');
+  doc.setFontSize(8);
+  doc.setFont('helvetica', 'bold');
+  doc.setTextColor(255, 255, 255);
+  doc.text(N(stT), M+IW-36, y+14, {align:'center'});
+
+  y += 30;
+
+  // ── Dois blocos lado a lado ──
+  const bW = (IW - 5) / 2;
+
+  function drawBloco(label, scoreVal, maxStr, headerRGB, rows, cx, sy) {
+    // Header do bloco
+    doc.setFillColor(...headerRGB);
+    doc.roundedRect(cx, sy, bW, 9, 2, 2, 'F');
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(7.5); doc.setFont('helvetica', 'bold');
+    doc.text(N(label), cx + 4, sy + 6);
+    doc.setFontSize(7); doc.setFont('helvetica', 'bold');
+    doc.text(N('Score: ' + fmt(scoreVal) + '/' + maxStr), cx + bW - 4, sy + 6, { align: 'right' });
+
+    // Corpo do bloco
+    const cardH = rows.reduce((s,r)=>s+22+(r.sub?5:0),0) + 4;
+    doc.setFillColor(...BG);
+    doc.roundedRect(cx, sy + 10, bW, cardH, 2, 2, 'F');
+    doc.setDrawColor(...LGRAY); doc.setLineWidth(0.2);
+    doc.roundedRect(cx, sy + 10, bW, cardH, 2, 2, 'S');
+
+    let ky = sy + 14;
+    rows.forEach((r, i) => {
+      const p   = Math.min(1, r.val / r.max);
+      const rc  = scoreRGB(r.val, r.max);
+      const gap = parseFloat((r.max - r.val).toFixed(2));
+
+      // KPI name
+      doc.setFontSize(8.5); doc.setFont('helvetica', 'bold'); doc.setTextColor(15, 37, 71);
+      doc.text(N(r.lbl), cx + 4, ky + 4);
+
+      // Score right
+      doc.setFontSize(9); doc.setFont('helvetica', 'bold'); doc.setTextColor(...rc);
+      doc.text(N(fmt(r.val) + '/' + r.mxL), cx + bW - 4, ky + 4, { align: 'right' });
+
+      // T1 meta badge — sempre no topo direito (ky+1 a ky+7)
+      if (r.t1meta) {
+        const isT1 = r.val >= r.max;
+        const pillRGB   = isT1 ? [230,247,240] : [240,244,248];
+        const pillTxtRGB= isT1 ? [11,122,85]   : [100,116,139];
+        doc.setFillColor(...pillRGB);
+        doc.roundedRect(cx + bW - 34, ky + 1, 32, 6, 1.5, 1.5, 'F');
+        doc.setFontSize(5.5); doc.setFont('helvetica', 'bold'); doc.setTextColor(...pillTxtRGB);
+        doc.text(N((isT1?'* T1: ':'Meta T1: ') + r.t1meta), cx + bW - 33, ky + 5.3);
+      }
+      // Metric value (small) — linha separada com largura limitada para não colidir com pill
+      if (r.metric && r.metric !== '-') {
+        const metricFull = r.metricLbl + ': ' + r.metric;
+        // Truncar se necessario (max ~35 chars para caber sem sobrepor pill)
+        const metricStr = metricFull.length > 38 ? metricFull.substring(0, 37) + '...' : metricFull;
+        doc.setFontSize(6); doc.setFont('helvetica', 'normal'); doc.setTextColor(...GRAY);
+        doc.text(N(metricStr), cx + 4, ky + 9.5, { maxWidth: bW - 38 });
+      }
+
+      // Sub label (gap absoluto) — linha extra em laranja ou verde
+      let _extraH = 0;
+      if (r.sub) {
+        const isOk = r.sub.startsWith('META');
+        doc.setFontSize(5.8); doc.setFont('helvetica', 'bold');
+        doc.setTextColor(isOk ? 21 : 180, isOk ? 128 : 80, isOk ? 61 : 20);
+        doc.text(N(r.sub), cx + 4, ky + 13.5);
+        _extraH = 5;
+      }
+      // Bar track
+      const barY = ky + 12 + _extraH;
+      const barW = bW - 8;
+      doc.setFillColor(...LGRAY); doc.roundedRect(cx + 4, barY, barW, 4.5, 2, 2, 'F');
+      if (p > 0) {
+        doc.setFillColor(...rc);
+        doc.roundedRect(cx + 4, barY, Math.max(3, barW * p), 4.5, 2, 2, 'F');
+      }
+
+      // Gap label
+      const gapStr = gap > 0 ? '- ' + fmt(gap) + ' pts' : '* Max';
+      doc.setFontSize(6.5); doc.setFont('helvetica', gap > 0 ? 'normal' : 'bold');
+      doc.setTextColor(gap > 0 ? 180 : 13, gap > 0 ? 130 : 158, gap > 0 ? 50 : 126);
+      doc.text(N(gapStr), cx + bW - 4, barY + 4, { align: 'right' });
+
+      ky += 22 + (r.sub ? 5 : 0);
+
+      // Divisor
+      if (i < rows.length - 1) {
+        doc.setDrawColor(...LGRAY); doc.setLineWidth(0.15);
+        doc.line(cx + 4, ky - 2, cx + bW - 4, ky - 2);
+      }
+    });
+
+    // Alert strip na base
+    const alertY = sy + 10 + cardH + 2;
+    const gBloco = parseFloat((parseFloat(maxStr.replace(',','.')) - scoreVal).toFixed(2));
+    if (gBloco > 0) {
+      doc.setFillColor(255, 249, 232); doc.setDrawColor(230, 180, 60); doc.setLineWidth(0.2);
+      doc.roundedRect(cx, alertY, bW, 7.5, 2, 2, 'FD');
+      doc.setFontSize(6.5); doc.setFont('helvetica', 'bold'); doc.setTextColor(154, 91, 16);
+      doc.text(N('! Faltam ' + fmt(gBloco) + ' pts para o maximo'), cx + 4, alertY + 5);
+    } else {
+      doc.setFillColor(230, 247, 240); doc.setDrawColor(100, 200, 160); doc.setLineWidth(0.2);
+      doc.roundedRect(cx, alertY, bW, 7.5, 2, 2, 'FD');
+      doc.setFontSize(6.5); doc.setFont('helvetica', 'bold'); doc.setTextColor(13, 122, 85);
+      doc.text(N('* Score maximo atingido!'), cx + 4, alertY + 5);
+    }
+
+    return alertY + 9;
+  }
+
+  // Awareness: calcular gap absoluto para exibir no bloco
+  const _awMetaPdf  = Math.ceil(d.awAtivosN*0.45);
+  const _awGapPdf   = Math.max(0, _awMetaPdf - d.awRespN);
+  // Linha 1: % actual. Linha 2 será mostrada como submetric
+  const _awMetricPdf  = d.vAw;
+  const _awGapLabel   = _awGapPdf>0 ? 'Faltam '+_awGapPdf+' pesq. (meta '+_awMetaPdf+' de '+d.awAtivosN+' ativos)' : 'META ATINGIDA!';
+  const _acMetaPdf  = Math.ceil(d.acTarefasN*0.18);
+  const _acGapPdf   = Math.max(0, _acMetaPdf - d.acRevertN);
+  const _acMetricPdf  = d.vAC;
+  const _acGapLabel   = _acGapPdf>0 ? 'Faltam '+_acGapPdf+' revers. (meta '+_acMetaPdf+' de '+d.acTarefasN+')' : 'META ATINGIDA!';
+
+  const perfRows = [
+    { lbl:'TPV',        val:d.sTPV, max:1,   mxL:'1,0', metricLbl:'Variacao',   metric:d.vTPV,       t1meta:'>=98,26%' },
+    { lbl:'Acionaveis', val:d.sAC,  max:3,   mxL:'3,0', metricLbl:'%Reversao',  metric:_acMetricPdf, t1meta:'>=18%',    sub:_acGapLabel },
+    { lbl:'Net Churn',  val:d.sNC,  max:3,   mxL:'3,0', metricLbl:'%Churn',     metric:d.vNC,        t1meta:'>=-2,69%' },
+  ];
+  const atuRows = [
+    { lbl:'Awareness',  val:d.sAw,  max:1.5, mxL:'1,5', metricLbl:'%Awareness', metric:_awMetricPdf, t1meta:'>=45%',    sub:_awGapLabel },
+    { lbl:'Agenda',     val:d.sAg,  max:1,   mxL:'1,0', metricLbl:'%Aderencia', metric:d.vAg,        t1meta:'>=55%'    },
+    { lbl:'Produtividade',val:d.sPr,max:0.5, mxL:'0,5', metricLbl:'Prod/Dia',   metric:d.vPr,        t1meta:'>=6,0/dia'},
+  ];
+
+  const endPerf = drawBloco('BLOCO DE PERFORMANCE', d.blocoPerf, '7,0', [24, 95, 165], perfRows, M,       y);
+  const endAtu  = drawBloco('BLOCO DE ATUACAO',     d.blocoAtu,  '3,0', TEAL,           atuRows, M+bW+5, y);
+  y = Math.max(endPerf, endAtu) + 4;
+
+  // ── Plano de Melhoria ──
+  const mel = [];
+  if(d.sTPV<1)  mel.push({t:'TPV: variacao atual '+d.vTPV+' — faltam '+fmt(1-d.sTPV)+' pts',n:'r'});
+  if(d.sAC<3) {
+    const _acMeta=Math.ceil(d.acTarefasN*0.18); const _acGap=Math.max(0,_acMeta-d.acRevertN);
+    mel.push({t:'Acionaveis: faltam '+_acGap+' reversoes para meta (tem '+d.acRevertN+', precisa '+_acMeta+' de '+d.acTarefasN+')',n:d.sAC<1.5?'r':'y'});
+  }
+  if(d.sNC<3)   mel.push({t:'Net Churn: churn atual '+d.vNC+' — faltam '+fmt(3-d.sNC)+' pts',n:d.sNC<1.5?'r':'y'});
+  if(d.sAw<1.5) {
+    const _awMeta=Math.ceil(d.awAtivosN*0.45); const _awGap=Math.max(0,_awMeta-d.awRespN);
+    mel.push({t:'Awareness: faltam '+_awGap+' pesquisas para meta (tem '+d.awRespN+', precisa '+_awMeta+' de '+d.awAtivosN+' ativos)',n:d.sAw===0?'r':'y'});
+  }
+  if(d.sAg<1)   mel.push({t:'Agenda: aderencia '+d.vAg+' — faltam '+fmt(1-d.sAg)+' pts',n:'y'});
+  if(d.sPr<0.5) mel.push({t:'Produtividade: '+d.vPr+' visitas/dia — faltam '+fmt(0.5-d.sPr)+' pts',n:'y'});
+
+  if (mel.length > 0) {
+    const boxH = 11 + mel.length * 8;
+    doc.setFillColor(255, 249, 232);
+    doc.setDrawColor(232, 180, 60); doc.setLineWidth(0.25);
+    doc.roundedRect(M, y, IW, boxH, 2, 2, 'FD');
+    doc.setFillColor(...AMBER); doc.rect(M, y, 3, boxH, 'F');
+    doc.setFontSize(8.5); doc.setFont('helvetica','bold'); doc.setTextColor(100, 60, 5);
+    doc.text(N('PONTOS DE MELHORIA'), M + 7, y + 8);
+    doc.setFontSize(7.5); doc.setFont('helvetica','normal');
+    mel.forEach((m, i) => {
+      doc.setTextColor(m.n==='r' ? 163 : 100, m.n==='r' ? 45 : 60, m.n==='r' ? 45 : 5);
+      doc.text(N('- ' + m.t), M + 7, y + 14 + i * 8);
+    });
+    y += boxH + 4;
+  } else {
+    doc.setFillColor(230, 247, 240); doc.setDrawColor(100, 200, 160); doc.setLineWidth(0.2);
+    doc.roundedRect(M, y, IW, 10, 2, 2, 'FD');
+    doc.setFontSize(8); doc.setFont('helvetica','bold'); doc.setTextColor(13, 122, 85);
+    doc.text(N('Parabens! Score maximo atingido em todos os KPIs!'), M + 5, y + 7);
+    y += 14;
+  }
+
+  // Footer p1
+  doc.setFillColor(...NAVY); doc.rect(0, H-10, W, 10, 'F');
+  doc.setFontSize(6); doc.setFont('helvetica','normal'); doc.setTextColor(100, 140, 200);
+  doc.text(N('Relatório Individual de Performance  |  Confidencial – Uso Interno  |  ' + new Date().toLocaleString('pt-BR')), M, H-4);
+  doc.setTextColor(255,255,255); doc.text(N('1 / 2'), W-M, H-4, {align:'right'});
+
+  // ════════════════════════════
+  //  PÁGINA 2 – Detalhamento
+  // ════════════════════════════
+  doc.addPage();
+
+  // Header p2
+  doc.setFillColor(...NAVY); doc.rect(0, 0, W, 30, 'F');
+  doc.setFillColor(...BLUE); doc.rect(0, 25, W, 5, 'F');
+  doc.setFontSize(7); doc.setFont('helvetica','normal'); doc.setTextColor(120,160,210);
+  doc.text(N('RELATÓRIO DE PERFORMANCE INDIVIDUAL – DETALHAMENTO DE KPIs'), M, 10);
+  doc.setFontSize(12); doc.setFont('helvetica','bold'); doc.setTextColor(255,255,255);
+  doc.text(N(nm), M, 20);
+  doc.setFontSize(7); doc.setFont('helvetica','normal'); doc.setTextColor(160,200,240);
+  doc.text(N('Período: ' + periodo), M, 27);
+
+  // Título seção
+  let y2 = 36;
+  doc.setFillColor(...NAVY); doc.roundedRect(M, y2, IW, 8, 1, 1, 'F');
+  doc.setFontSize(7.5); doc.setFont('helvetica','bold'); doc.setTextColor(255,255,255);
+  doc.text(N('DETALHAMENTO POR KPI — TIER, SCORE E VALORES DO PERÍODO'), M+4, y2+5.5);
+  y2 += 12;
+
+  // KPI cards 2 colunas
+  const kpis = [
+    {name:'TPV',                bloco:'Performance', bc:[24,95,165], tier:d.tTPV, score:d.sTPV, max:1.0,
+     metricLbl:'Variacao TPV', mval:d.vTPV, t1meta:'>=98,26%',
+     vals:[{l:'TPV Mes Atual',v:d.tpvAtual},{l:'TPV Mes Ant.',v:d.tpvAnt},{l:'Variacao',v:d.vTPV}]},
+    {name:'Acionaveis Comerciais',bloco:'Performance',bc:[24,95,165],tier:d.tAC, score:d.sAC, max:3.0,
+     metricLbl:'% Reversao',  mval:d.vAC, t1meta:'>=18%',
+     vals:[{l:'Tarefas',v:d.acTarefas},{l:'Revertidos',v:d.acRevert},{l:'% Reversao',v:d.vAC}]},
+    {name:'Net Churn',          bloco:'Performance', bc:[24,95,165], tier:d.tNC, score:d.sNC, max:3.0,
+     metricLbl:'% Net Churn', mval:d.vNC, t1meta:'>=-2,69%',
+     vals:[{l:'Sellers Ativos',v:d.ncAtivos},{l:'Em Churn',v:d.ncChurn},{l:'Reativados',v:d.ncReat},{l:'% Churn',v:d.vNC}]},
+    {name:'Awareness (Pesquisa)',bloco:'Atuacao',     bc:TEAL,        tier:d.tAw, score:d.sAw, max:1.5,
+     metricLbl:'% Awareness', mval:d.vAw, t1meta:'>=45%',
+     vals:[{l:'Ativos',v:String(d.awAtivosN)},{l:'Visitados',v:d.awVisit},{l:'Responderam',v:d.awResp},{l:'% Awareness',v:d.vAw}]},
+    {name:'Aderencia a Agenda', bloco:'Atuacao',     bc:TEAL,        tier:d.tAg, score:d.sAg, max:1.0,
+     metricLbl:'% Aderencia', mval:d.vAg, t1meta:'>=55%',
+     vals:[{l:'Agendados',v:d.agAgend},{l:'Aderentes',v:d.agAder},{l:'% Aderencia',v:d.vAg}]},
+    {name:'Produtividade',      bloco:'Atuacao',     bc:TEAL,        tier:d.tPr, score:d.sPr, max:0.5,
+     metricLbl:'Prod/Dia Util',mval:d.vPr, t1meta:'>=6,0/dia',
+     vals:[{l:'Total Visitas',v:d.prVisitas},{l:'Sellers Visit.',v:d.prSellers},{l:'Prod/Dia',v:d.vPr}]},
+  ];
+
+  const cW = (IW - 5) / 2;
+  const cH = 68;
+
+  kpis.forEach((k, ri) => {
+    const col  = ri % 2;
+    const rowN = Math.floor(ri / 2);
+    const cx   = M + col * (cW + 5);
+    const cy   = y2 + rowN * (cH + 5);
+    const p    = Math.min(1, k.score / k.max);
+    const sRGB = scoreRGB(k.score, k.max);
+    const gap  = parseFloat((k.max - k.score).toFixed(2));
+    const tc   = tierC(k.tier);
+    const tbg  = tierBG(k.tier);
+
+    // Card bg
+    doc.setFillColor(...BG);
+    doc.roundedRect(cx, cy, cW, cH, 2, 2, 'F');
+    doc.setDrawColor(...LGRAY); doc.setLineWidth(0.2);
+    doc.roundedRect(cx, cy, cW, cH, 2, 2, 'S');
+
+    // Barra colorida lateral
+    doc.setFillColor(...k.bc); doc.rect(cx, cy, 3, cH, 'F');
+
+    // Tier badge
+    doc.setFillColor(...tbg);
+    doc.roundedRect(cx + cW - 19, cy + 3, 17, 7, 2, 2, 'F');
+    doc.setFontSize(7.5); doc.setFont('helvetica','bold'); doc.setTextColor(...tc);
+    const tlbl = k.tier === 'CR' ? 'Crítico' : k.tier;
+    doc.text(N(tlbl), cx + cW - 10.5, cy + 7.8, {align:'center'});
+
+    // KPI name
+    doc.setFontSize(9); doc.setFont('helvetica','bold'); doc.setTextColor(...NAVY);
+    doc.text(N(k.name), cx + 6, cy + 9);
+
+    // Bloco label
+    doc.setFontSize(6); doc.setFont('helvetica','normal'); doc.setTextColor(...k.bc);
+    doc.text(N('Bloco de ' + k.bloco), cx + 6, cy + 14.5);
+
+    // Score big
+    doc.setFontSize(18); doc.setFont('helvetica','bold'); doc.setTextColor(...sRGB);
+    doc.text(N(fmt(k.score)), cx + cW - 5, cy + 18, {align:'right'});
+
+    // /max
+    doc.setFontSize(8); doc.setFont('helvetica','normal'); doc.setTextColor(...GRAY);
+    doc.text(N('/ ' + fmt(k.max)), cx + cW - 4, cy + 23, {align:'right'});
+
+    // Metric label + value
+    doc.setFontSize(6.5); doc.setFont('helvetica','normal'); doc.setTextColor(...GRAY);
+    doc.text(N(k.metricLbl + ':'), cx + 6, cy + 22);
+    doc.setFont('helvetica','bold'); doc.setTextColor(...NAVY);
+    doc.text(N(String(k.mval||'-')), cx + 6 + doc.getTextWidth(k.metricLbl+': '), cy + 22);
+
+    // T1 Meta badge
+    const isKpiT1 = k.tier === 'T1';
+    doc.setFillColor(...(isKpiT1?[230,247,240]:[248,250,253]));
+    doc.setDrawColor(...(isKpiT1?[163,223,197]:[210,220,235])); doc.setLineWidth(0.15);
+    doc.roundedRect(cx + 5, cy + 25, cW-10, 7, 2, 2, 'FD');
+    doc.setFontSize(6); doc.setFont('helvetica','bold');
+    doc.setTextColor(...(isKpiT1?[11,122,85]:[100,116,139]));
+    doc.text((isKpiT1?'⭐ ':'')+'Meta T1: '+k.t1meta+(isKpiT1?' — ATINGIDA!':''), cx+8, cy+29.5);
+
+    // Progress bar (shifted down after T1 badge)
+    const barW2 = cW - 10;
+    doc.setFillColor(...LGRAY); doc.roundedRect(cx + 5, cy + 34, barW2, 5, 2, 2, 'F');
+    if (p > 0) {
+      doc.setFillColor(...sRGB);
+      doc.roundedRect(cx + 5, cy + 34, Math.max(3, barW2 * p), 5, 2, 2, 'F');
+    }
+    // % inside bar
+    doc.setFontSize(5.5); doc.setFont('helvetica','bold'); doc.setTextColor(255,255,255);
+    if (p > 0.15) doc.text(Math.round(p*100)+'%', cx + 5 + Math.max(3, barW2*p)/2, cy+37.5, {align:'center'});
+
+    // Gap pill
+    doc.setFillColor(gap>0?255:230, gap>0?248:247, gap>0?232:240);
+    doc.setDrawColor(gap>0?230:100, gap>0?180:200, gap>0?60:160); doc.setLineWidth(0.15);
+    doc.roundedRect(cx + 5, cy + 41, 28, 6.5, 2, 2, 'FD');
+    doc.setFontSize(6); doc.setFont('helvetica','bold');
+    doc.setTextColor(gap>0?154:13, gap>0?91:122, gap>0?16:85);
+    doc.text(gap>0?'Gap: -'+fmt(gap)+' pts':'✓ Score Maximo', cx+7, cy+45.5);
+
+    // Divider
+    doc.setDrawColor(...LGRAY); doc.setLineWidth(0.15);
+    doc.line(cx+5, cy+50, cx+cW-4, cy+50);
+
+    // Values
+    doc.setFontSize(6); doc.setFont('helvetica','normal'); doc.setTextColor(...GRAY);
+    k.vals.slice(0,4).forEach((v,vi) => {
+      const vx = cx + 5 + (vi % 2) * (cW/2 - 4);
+      const vy = cy + 55 + Math.floor(vi/2) * 5.5;
+      doc.setFont('helvetica','bold'); doc.setTextColor(...NAVY);
+      doc.text(String(v.v).substring(0,16), vx, vy);
+      doc.setFont('helvetica','normal'); doc.setTextColor(...GRAY);
+      doc.text(' '+v.l, vx + doc.getTextWidth(String(v.v).substring(0,16)), vy);
+    });
+  });
+
+  // Footer p2
+  doc.setFillColor(...NAVY); doc.rect(0, H-10, W, 10, 'F');
+  doc.setFontSize(6); doc.setFont('helvetica','normal'); doc.setTextColor(100,140,200);
+  doc.text('Relatório Individual de Performance  |  Confidencial – Uso Interno  |  ' + new Date().toLocaleString('pt-BR'), M, H-4);
+  doc.setTextColor(255,255,255); doc.text('2 / 2', W-M, H-4, {align:'right'});
+
+  doc.save('Relatorio_Individual_' + d.exec.split(' ')[0] + '_' + periodo.replace('/','_') + '.pdf');
+}
+
+// ═══════════════════════════════════════════════════
+//  PDF GERENCIAL (3 páginas)
+// ═══════════════════════════════════════════════════
+function pdfGerencial() {
+  if(!DATA.length){alert('Dados não carregados');return;}
+  const {jsPDF}=window.jspdf;
+  const doc=new jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
+  const W=297,H=210,M=11;
+
+  const addHdr=(title,sub,pg)=>{
+    doc.setFillColor(15,37,71);doc.rect(0,0,W,21,'F');
+    doc.setFillColor(30,111,217);doc.rect(0,16,W,5,'F');
+    doc.setTextColor(100,140,200);doc.setFontSize(6.5);doc.setFont('helvetica','normal');
+    doc.text('RELATÓRIO GERENCIAL DE PERFORMANCE – USO EXCLUSIVO DIRETORIA',M,8.5);
+    doc.setTextColor(255,255,255);doc.setFontSize(10.5);doc.setFont('helvetica','bold');
+    doc.text(title,M,15);
+    doc.setTextColor(180,210,250);doc.setFontSize(6);doc.setFont('helvetica','normal');
+    doc.text(sub+'   |   Período: '+periodo+'   |   '+DATA.length+' consultores',M,20.5);
+    if(pg){doc.setTextColor(255,255,255);doc.setFontSize(6.5);doc.text('Pág. '+pg,W-M,15,{align:'right'});}
+  };
+  const addFtr=pg=>{
+    doc.setFillColor(15,37,71);doc.rect(0,H-8,W,8,'F');
+    doc.setFontSize(5.5);doc.setTextColor(100,140,200);
+    doc.text('Relatório Gerencial de Performance  |  Confidencial – Uso Interno  |  '+new Date().toLocaleString('pt-BR'),M,H-3);
+    doc.setTextColor(255,255,255);doc.text('Pág. '+pg,W-M,H-3,{align:'right'});
+  };
+
+  const sorted=[...DATA].sort((a,b)=>b.total-a.total);
+  const avg=k=>DATA.reduce((s,d)=>s+d[k],0)/DATA.length;
+  const above=DATA.filter(d=>d.total/10>=0.75).length;
+  const crit=DATA.filter(d=>d.total/10<0.40).length;
+
+  // ── Page 1 ──
+  addHdr('Visão Executiva — Resultados Consolidados','Resumo de Performance da Equipe',1);
+  let sy=27;
+  const bxs=[
+    {l:'Score Médio',v:fmt(avg('total')),s:'de 10,0',c:[30,111,217]},
+    {l:'Média Performance',v:fmt(avg('blocoPerf')),s:'de 7,0 pts',c:[24,80,155]},
+    {l:'Média Atuação',v:fmt(avg('blocoAtu')),s:'de 3,0 pts',c:[13,158,126]},
+    {l:'Meta ≥75%',v:above+'/'+DATA.length,s:Math.round(above/DATA.length*100)+'% equipe',c:[11,122,85]},
+    {l:'Em Desenvolvimento',v:DATA.length-above-crit,s:'40–74%',c:[180,130,20]},
+    {l:'Situação Crítica',v:crit,s:'abaixo 40%',c:[180,50,50]},
+  ];
+  const bxW=(W-M*2-10)/6;
+  bxs.forEach((b,i)=>{
+    const bx=M+i*(bxW+2);
+    doc.setFillColor(...b.c);doc.roundedRect(bx,sy,bxW,17,2,2,'F');
+    doc.setTextColor(255,255,255);doc.setFontSize(6);doc.setFont('helvetica','normal');doc.text(b.l,bx+3,sy+5.5);
+    doc.setFontSize(13);doc.setFont('helvetica','bold');doc.text(b.v+'',bx+3,sy+13.5);
+    doc.setFontSize(5);doc.setFont('helvetica','normal');doc.setTextColor(200,220,255);doc.text(b.s,bx+3,sy+18.5);
+  });
+  sy+=22;
+
+  const tLabels={T1:'T1',T2:'T2',T3:'T3',T4:'T4',T5:'T5',CR:'Crít.'};
+  const tColors={T1:[11,122,85],T2:[24,95,165],T3:[154,91,16],T4:[132,64,16],T5:[163,45,45],CR:[100,116,139]};
+  const tBgs={T1:[234,247,237],T2:[235,243,255],T3:[254,243,226],T4:[253,238,218],T5:[253,234,234],CR:[244,244,246]};
+
+  doc.autoTable({
+    startY:sy,margin:{left:M,right:M},tableWidth:W-M*2,
+    head:[['#','Consultor','TPV','Acionáveis','Net Churn','Awareness','Agenda','Produtiv.','Perf /7','Atu /3','TOTAL /10']],
+    body:sorted.map((d,i)=>[i+1,d.nx,d.tTPV,d.tAC,d.tNC,d.tAw,d.tAg,d.tPr,fmt(d.blocoPerf),fmt(d.blocoAtu),fmt(d.total)]),
+    styles:{fontSize:7.5,font:'helvetica',cellPadding:{top:2.5,bottom:2.5,left:3.5,right:3.5},textColor:[15,37,71],lineColor:[210,220,235],lineWidth:0.18},
+    headStyles:{fillColor:[15,37,71],textColor:[255,255,255],fontStyle:'bold',fontSize:7,halign:'center',cellPadding:{top:3,bottom:3,left:3,right:3}},
+    columnStyles:{0:{cellWidth:9,halign:'center',fontStyle:'bold',textColor:[100,116,139]},1:{cellWidth:44,fontStyle:'bold'},2:{cellWidth:16,halign:'center'},3:{cellWidth:20,halign:'center'},4:{cellWidth:18,halign:'center'},5:{cellWidth:18,halign:'center'},6:{cellWidth:16,halign:'center'},7:{cellWidth:18,halign:'center'},8:{cellWidth:18,halign:'center',fontStyle:'bold'},9:{cellWidth:18,halign:'center',fontStyle:'bold'},10:{cellWidth:22,halign:'center',fontStyle:'bold',fontSize:9.5}},
+    alternateRowStyles:{fillColor:[248,250,253]},
+    didParseCell:dd=>{
+      if(dd.section!=='body')return;
+      const raw=dd.cell.raw+'';
+      if(dd.column.index>=2&&dd.column.index<=7){
+        const t=raw;
+        if(tColors[t]){dd.cell.styles.textColor=tColors[t];dd.cell.styles.fillColor=tBgs[t];}
+      }
+      if(dd.column.index===10){const v=parseFloat(raw.replace(',','.'));const p=v/10;dd.cell.styles.textColor=p>=0.75?[11,122,85]:p>=0.4?[154,91,16]:[163,45,45];dd.cell.styles.fillColor=p>=0.75?[234,247,237]:p>=0.4?[254,243,226]:[253,234,234];dd.cell.styles.fontSize=9.5;}
+      if(dd.column.index===8){const v=parseFloat(raw.replace(',','.'));dd.cell.styles.textColor=v>=5.25?[11,122,85]:v>=2.8?[154,91,16]:[163,45,45];}
+      if(dd.column.index===9){const v=parseFloat(raw.replace(',','.'));dd.cell.styles.textColor=v>=2.25?[11,122,85]:v>=1.2?[154,91,16]:[163,45,45];}
+    },
+    didDrawPage:pd=>{addHdr('Visão Executiva — Resultados Consolidados','Resumo de Performance da Equipe',pd.pageNumber);addFtr(pd.pageNumber);}
+  });
+  addFtr(1);
+
+  // ── Page 2 – KPI detail ──
+  doc.addPage();
+  addHdr('Quadro Detalhado de KPIs por Consultor','Tier | Score | Métrica Chave',2);
+  doc.autoTable({
+    startY:26,margin:{left:M,right:M,top:26},tableWidth:W-M*2,
+    head:[['Consultor','TPV\nTier/Métrica','Acionáveis\nTier/Métrica','Net Churn\nTier/Métrica','Awareness\nTier/Métrica','Agenda\nTier/Métrica','Produtiv.\nTier/Métrica','Perf\n/7','Atu\n/3','TOTAL\n/10']],
+    body:sorted.map(d=>[
+      d.nx,
+      d.tTPV+'\n'+d.vTPV,
+      d.tAC+'\n'+d.vAC,
+      d.tNC+'\n'+d.vNC,
+      d.tAw+'\n'+d.vAw,
+      d.tAg+'\n'+d.vAg,
+      d.tPr+'\n'+d.vPr,
+      fmt(d.blocoPerf),fmt(d.blocoAtu),fmt(d.total)
+    ]),
+    styles:{fontSize:7,font:'helvetica',cellPadding:{top:2,bottom:2,left:3,right:3},textColor:[15,37,71],lineColor:[210,220,235],lineWidth:0.18,overflow:'linebreak',minCellHeight:8},
+    headStyles:{fillColor:[15,37,71],textColor:[255,255,255],fontStyle:'bold',fontSize:6.5,halign:'center',cellPadding:{top:2.5,bottom:2.5,left:2.5,right:2.5}},
+    columnStyles:{0:{cellWidth:38,fontStyle:'bold'},1:{cellWidth:26,halign:'center'},2:{cellWidth:26,halign:'center'},3:{cellWidth:26,halign:'center'},4:{cellWidth:26,halign:'center'},5:{cellWidth:24,halign:'center'},6:{cellWidth:22,halign:'center'},7:{cellWidth:16,halign:'center',fontStyle:'bold'},8:{cellWidth:16,halign:'center',fontStyle:'bold'},9:{cellWidth:18,halign:'center',fontStyle:'bold',fontSize:9}},
+    alternateRowStyles:{fillColor:[248,250,253]},
+    didParseCell:data=>{
+      if(data.section!=='body')return;
+      if(data.column.index>=1&&data.column.index<=6){const t=(data.cell.raw+'').split('\n')[0];if(tColors[t]){data.cell.styles.textColor=tColors[t];data.cell.styles.fillColor=tBgs[t];}}
+      if(data.column.index===9){const v=parseFloat((data.cell.raw+'').replace(',','.'));const p=v/10;data.cell.styles.textColor=p>=0.75?[11,122,85]:p>=0.4?[154,91,16]:[163,45,45];data.cell.styles.fillColor=p>=0.75?[234,247,237]:p>=0.4?[254,243,226]:[253,234,234];}
+      if(data.column.index===7){const v=parseFloat((data.cell.raw+'').replace(',','.'));data.cell.styles.textColor=v>=5.25?[11,122,85]:v>=2.8?[154,91,16]:[163,45,45];}
+      if(data.column.index===8){const v=parseFloat((data.cell.raw+'').replace(',','.'));data.cell.styles.textColor=v>=2.25?[11,122,85]:v>=1.2?[154,91,16]:[163,45,45];}
+    },
+    didDrawPage:pd=>{addHdr('Quadro Detalhado de KPIs por Consultor','Tier | Score | Métrica Chave',pd.pageNumber);addFtr(pd.pageNumber);}
+  });
+  addFtr(2);
+
+  // ── Page 3 – Tier reference ──
+  doc.addPage();
+  addHdr('Tabela de Referência de Tiers – Jun/2026','Thresholds Oficiais por KPI',3);
+  doc.autoTable({
+    startY:29,margin:{left:M,right:M},tableWidth:W-M*2,
+    head:[['KPI','Bloco','Peso','T1 (Máx)','T2','T3','T4','T5','Crítico']],
+    body:[
+      ['Variação TPV vs mês anterior','Performance','1,0','≥98,26%','≥96,83%','≥95,40%','≥93,49%','≥89,68%','<89,68%'],
+      ['Acionáveis – % Reversão','Performance','3,0','≥18%','≥16,5%','≥15%','≥10,5%','≥6,3%','<6,3%'],
+      ['% Net Churn','Performance','3,0','≥−2,69%','≥−3,04%','≥−3,50%','≥−3,76%','≥−4,02%','<−4,02%'],
+      ['% Awareness (Pesquisa)','Atuação','1,5','≥45%','≥40,5%','≥38,25%','≥36%','≥33,75%','<33,75%'],
+      ['% Aderência à Agenda','Atuação','1,0','≥55%','≥49,5%','≥44%','≥38,5%','≥33%','<33%'],
+      ['Prod. Média por Dia Útil','Atuação','0,5','≥6,0','≥4,7','≥4,1','≥3,6','≥2,8','<2,8'],
+    ],
+    styles:{fontSize:9,cellPadding:5},
+    headStyles:{fillColor:[15,37,71],textColor:[255,255,255],fontStyle:'bold',fontSize:8},
+    columnStyles:{0:{cellWidth:65,fontStyle:'bold'},1:{cellWidth:28},2:{cellWidth:14,halign:'center',fontStyle:'bold'},3:{cellWidth:28,halign:'center',fillColor:[234,247,237],textColor:[11,122,85],fontStyle:'bold'},4:{cellWidth:28,halign:'center',fillColor:[235,243,255],textColor:[24,95,165]},5:{cellWidth:26,halign:'center',fillColor:[254,243,226],textColor:[154,91,16]},6:{cellWidth:26,halign:'center',fillColor:[253,238,218],textColor:[132,64,16]},7:{cellWidth:26,halign:'center',fillColor:[253,234,234],textColor:[163,45,45]},8:{cellWidth:'auto',halign:'center',fillColor:[244,244,246],textColor:[100,116,139]}},
+    alternateRowStyles:{fillColor:[248,250,253]},
+  });
+  addFtr(3);
+
+  doc.save('Relatorio_Gerencial_'+periodo.replace('/','_')+'.pdf');
+}
+
+// ── boot ──
+window.addEventListener('DOMContentLoaded', () => {
+  // Init selector to Jun/2026 (default)
+  const sel = document.getElementById('sel-mes');
+  const inp = document.getElementById('inp-ano');
+  if (sel) sel.value = 'Jun';
+  if (inp) inp.value = '2026';
+  periodo = 'Jun/2026';
+  const btnR = document.getElementById('btn-reload');
+  if (btnR) btnR.textContent = '🔄 Recarregar Jun/2026';
+  loadBuiltin();
+});
+
+// ─────────────────────────────────────────
+//  SELETOR DE MÊS
+// ─────────────────────────────────────────
+function changeMes(mesVal) {
+  const sel = document.getElementById('sel-mes');
+  const ano = document.getElementById('inp-ano');
+  if (!sel || !ano) return;
+  const mes = mesVal || sel.value;
+  // Update selector if called from ano input
+  if (mesVal && sel.value !== mesVal) sel.value = mesVal;
+  const anoVal = ano.value || '2026';
+  periodo = mes + '/' + anoVal;
+  userSetPeriodo = true;
+  document.getElementById('tp-per').textContent = periodo;
+  const btnR = document.getElementById('btn-reload');
+  if (btnR) btnR.textContent = '🔄 Recarregar ' + periodo;
+  // Update page label on tier table
+  // Update all period labels on page
+  document.querySelectorAll('.ptitle, #tref-title').forEach(el => {
+    if (el.textContent.includes('Tabela de Referência')) {
+      el.textContent = '📋 Tabela de Referência de Tiers – ' + periodo;
+    }
+  });
+  // Recalculate — data is same, only label changes
+  if (RAW) buildFromRaw(RAW);
+  // Sync modal label
+  const ml = document.getElementById('modal-mes-lbl');
+  if (ml) ml.textContent = periodo;
+}
+
+// ─────────────────────────────────────────
+//  TIER THRESHOLDS (editáveis)
+// ─────────────────────────────────────────
+const DEFAULT_TIERS = {
+  tpv:        { t1: 98.26, t2: 96.83, t3: 95.40, t4: 93.49, t5: 89.68 },
+  acionaveis: { t1: 18,    t2: 16.5,  t3: 15,    t4: 10.5,  t5: 6.3   },
+  netChurn:   { t1:-2.69,  t2:-3.04,  t3:-3.50,  t4:-3.76,  t5:-4.02  },
+  awareness:  { t1: 45,    t2: 40.5,  t3: 38.25, t4: 36,    t5: 33.75 },
+  agenda:     { t1: 55,    t2: 49.5,  t3: 44,    t4: 38.5,  t5: 33    },
+  prod:       { t1: 6.0,   t2: 4.7,   t3: 4.1,   t4: 3.6,   t5: 2.8   },
+};
+let TIERS = JSON.parse(JSON.stringify(DEFAULT_TIERS));
+
+// Override calcTier to use TIERS object
+function calcTier(key, val) {
+  const n = pN(val);
+  const t = TIERS[key];
+  if (!t) return 'CR';
+  if (key === 'netChurn') return tierDesc(n, t.t1, t.t2, t.t3, t.t4, t.t5);
+  return tierAsc(n, t.t1, t.t2, t.t3, t.t4, t.t5);
+}
+
+// ─────────────────────────────────────────
+//  MODAL EDITOR
+// ─────────────────────────────────────────
+const KPI_LABELS = {
+  tpv:        { name: 'Variação TPV vs mês ant.', unit: '%',   desc: 'Valores positivos (ex: 98.26)' },
+  acionaveis: { name: 'Acionáveis % Reversão',    unit: '%',   desc: 'Valores positivos (ex: 18)' },
+  netChurn:   { name: '% Net Churn',              unit: '%',   desc: 'Valores negativos (ex: -2.69)' },
+  awareness:  { name: '% Awareness',              unit: '%',   desc: 'Valores positivos (ex: 45)' },
+  agenda:     { name: '% Aderência à Agenda',     unit: '%',   desc: 'Valores positivos (ex: 55)' },
+  prod:       { name: 'Prod. Média / Dia Útil',   unit: 'vis', desc: 'Visitas por dia útil (ex: 6.0)' },
+};
+const TIER_LABELS = ['T1 (Meta)', 'T2', 'T3', 'T4', 'T5', 'Crítico <'];
+const TIER_KEYS   = ['t1','t2','t3','t4','t5'];
+const TIER_COLORS = ['tf-t1','tf-t2','tf-t3','tf-t4','tf-t5','tf-cr'];
+
+function openTierEditor() {
+  const ml = document.getElementById('modal-mes-lbl');
+  if (ml) ml.textContent = periodo;
+
+  const grid = document.getElementById('tier-grid-body');
+  grid.innerHTML = Object.entries(KPI_LABELS).map(([key, meta]) => {
+    const t = TIERS[key];
+    const critVal = key === 'netChurn'
+      ? '< ' + t.t5
+      : '< ' + t.t5;
+
+    const fields = TIER_KEYS.map((tk, i) => `
+      <div class="tier-field ${TIER_COLORS[i]}">
+        <label>${TIER_LABELS[i]}</label>
+        <input type="number" step="0.01" id="tf_${key}_${tk}" value="${t[tk]}" placeholder="${t[tk]}">
+      </div>`).join('');
+
+    // Crítico (read-only, derived from T5)
+    const crField = `
+      <div class="tier-field tf-cr">
+        <label>Crítico</label>
+        <input type="text" id="tf_${key}_cr" value="< ${t.t5}" readonly
+          style="background:#f1f5f9;color:var(--slate);cursor:not-allowed">
+      </div>`;
+
+    return `
+      <div class="tier-row">
+        <div class="tier-kpi-name">
+          📊 ${meta.name}
+          <span style="font-size:9.5px;font-weight:400;color:var(--slate)">${meta.desc}</span>
+        </div>
+        <div class="tier-fields">${fields}${crField}</div>
+      </div>`;
+  }).join('');
+
+  // Auto-update Crítico field when T5 changes
+  Object.keys(KPI_LABELS).forEach(key => {
+    const t5in = document.getElementById('tf_'+key+'_t5');
+    const crin = document.getElementById('tf_'+key+'_cr');
+    if (t5in && crin) {
+      t5in.addEventListener('input', () => { crin.value = '< ' + t5in.value; });
+    }
+  });
+
+  document.getElementById('modal-tiers').style.display = 'flex';
+}
+
+function closeTierEditor() {
+  document.getElementById('modal-tiers').style.display = 'none';
+}
+
+function resetTiers() {
+  TIERS = JSON.parse(JSON.stringify(DEFAULT_TIERS));
+  openTierEditor(); // re-render with defaults
+}
+
+function saveTiers() {
+  const errors = [];
+  Object.keys(KPI_LABELS).forEach(key => {
+    const newT = {};
+    TIER_KEYS.forEach(tk => {
+      const el = document.getElementById('tf_'+key+'_'+tk);
+      const v = parseFloat(el.value);
+      if (isNaN(v)) { errors.push(key+' '+tk); return; }
+      newT[tk] = v;
+    });
+    // Validate ordering (skip netChurn which is descending)
+    if (key !== 'netChurn') {
+      if (newT.t1 < newT.t2 || newT.t2 < newT.t3 || newT.t3 < newT.t4 || newT.t4 < newT.t5) {
+        if (!confirm('Atenção: em "' + KPI_LABELS[key].name + '" os valores não estão em ordem decrescente (T1 > T2 > T3 ...). Salvar mesmo assim?')) return;
+      }
+    } else {
+      // netChurn: T1 > T2 > T3 ... (all negative, T1 is least negative)
+      if (newT.t1 < newT.t2 || newT.t2 < newT.t3 || newT.t3 < newT.t4 || newT.t4 < newT.t5) {
+        if (!confirm('Atenção: em Net Churn os valores não estão em ordem correta (T1 deve ser o menos negativo). Salvar mesmo assim?')) return;
+      }
+    }
+    TIERS[key] = newT;
+  });
+
+  if (errors.length) { alert('Valores inválidos: ' + errors.join(', ')); return; }
+
+  // Update tier reference table in Dados tab
+  updateTierTable();
+
+  // Recalculate everything
+  if (RAW) buildFromRaw(RAW);
+
+  closeTierEditor();
+  document.getElementById('up-st').textContent = '✅ Metas atualizadas e dashboard recalculado!';
+  setTimeout(() => document.getElementById('up-st').textContent = '', 4000);
+}
+
+function updateTierTable() {
+  // Update the visible tier reference table in the Dados tab
+  const tbody = document.querySelector('.panel.tref tbody');
+  if (!tbody) return;
+  const fmt2 = (k, v) => {
+    if (k === 'netChurn') return (v > 0 ? '+' : '') + v + '%';
+    if (k === 'prod') return '≥' + v;
+    return '≥' + v + '%';
+  };
+  const fmtCrit = (k, v) => {
+    if (k === 'netChurn') return '<' + v + '%';
+    if (k === 'prod') return '<' + v;
+    return '<' + v + '%';
+  };
+  const rows = tbody.querySelectorAll('tr');
+  const keys = ['tpv','acionaveis','netChurn','awareness','agenda','prod'];
+  rows.forEach((tr, i) => {
+    const k = keys[i];
+    if (!k || !TIERS[k]) return;
+    const t = TIERS[k];
+    const tds = tr.querySelectorAll('td');
+    // cols: 0=name, 1=bloco, 2=peso, 3=T1, 4=T2, 5=T3, 6=T4, 7=T5, 8=Crítico
+    if (tds[3]) tds[3].textContent = fmt2(k, t.t1);
+    if (tds[4]) tds[4].textContent = fmt2(k, t.t2);
+    if (tds[5]) tds[5].textContent = fmt2(k, t.t3);
+    if (tds[6]) tds[6].textContent = fmt2(k, t.t4);
+    if (tds[7]) tds[7].textContent = fmt2(k, t.t5);
+    if (tds[8]) tds[8].textContent = fmtCrit(k, t.t5);
+  });
+}
+
+</script>
+
+<!-- Modal Tiers -->
+<div id="modal-tiers" class="modal-bg" style="display:none" onclick="if(event.target===this)closeTierEditor()">
+  <div class="modal-box">
+    <div class="modal-hdr">
+      <h2>✏️ Editar Metas e Tiers — <span id="modal-mes-lbl"></span></h2>
+      <button class="modal-close" onclick="closeTierEditor()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div style="font-size:11.5px;color:var(--slate);margin-bottom:1rem;background:var(--blue-lt);border:1px solid #BAD5F8;border-radius:8px;padding:8px 12px">
+        ℹ️ Edite os valores de cada tier. Após salvar, todos os scores, badges e PDFs serão <strong>recalculados automaticamente</strong>.
+        Para Net Churn, informe valores negativos (ex: <code>-2.69</code>).
+      </div>
+      <div class="tier-grid" id="tier-grid-body"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn bo" onclick="resetTiers()">↩️ Restaurar Padrão</button>
+      <button class="btn bo" onclick="closeTierEditor()">Cancelar</button>
+      <button class="btn bb" onclick="saveTiers()">💾 Salvar e Recalcular</button>
+    </div>
+  </div>
+</div>
+</body>
